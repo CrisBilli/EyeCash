@@ -280,6 +280,7 @@ body.hidebal #balbtn{color:var(--tx2)}
 .cgrid button.on .cico{transform:scale(1.1);box-shadow:0 0 0 3px var(--panel),0 0 0 5.5px var(--c),0 8px 18px color-mix(in srgb,var(--c) 40%,transparent)}
 .cgrid button:not([data-k~=all]){display:none}
 .cgrid[data-kind=out] button[data-k~=out],.cgrid[data-kind=in] button[data-k~=in],.cgrid[data-kind=tr] button[data-k~=tr]{display:flex}
+#frm .only-tr{display:none}#frm[data-kind=tr] .only-tr{display:block}#frm[data-kind=tr] .not-tr{display:none}
 /* importo grande */
 .bigamt{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:6px 0 14px}
 .bigamt input{font-size:44px;font-weight:700;letter-spacing:-.03em;text-align:center;border:0;background:none;outline:none;width:100%;max-width:280px;color:var(--tx)}
@@ -504,7 +505,7 @@ body.hidebal .sens .bh-top .big{filter:blur(9px)}
 .av.tick{background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);color:var(--c);font-family:var(--fd);font-size:10.5px;font-weight:800;border-radius:12px}
 .statshero .sh-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .catpick{width:auto;max-width:70%;border-radius:999px!important;font-weight:600}
-.monthbars text{font-size:10px}.monthbars .avglbl{font-size:10px;fill:var(--tx)}
+.monthbars text{font-size:10px}.monthbars .avglbl{font-size:10px;fill:var(--tx)}@media(min-width:820px){svg text,.monthbars text,.monthbars .avglbl{font-size:11.5px}}
 /* movimenti: summary with daily bars */
 .tools+.hint{font-size:12px;color:var(--mut);line-height:1.5}
 .txsum{margin-bottom:14px}

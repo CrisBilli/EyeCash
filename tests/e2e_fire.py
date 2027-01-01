@@ -1,5 +1,5 @@
 """EyeCash – test browser: FIRE Monte Carlo, allocazione/ribilanciamento, tasse e zainetto."""
-import sys, os, re
+import sys, os, re, time
 from playwright.sync_api import sync_playwright
 B = os.environ.get('POC_URL', 'http://localhost:8091'); PW = 'Prova-Sicura-2026!'
 res = []; errs = []
@@ -33,9 +33,9 @@ with sync_playwright() as p:
     check('Tasse latenti: ETF 520 + BTC 330 = 850 € (BTP in perdita non compensa ETF né crypto)', '850' in t.split('Tasse se vendessi tutto oggi')[1][:40], t.split('Tasse se vendessi tutto oggi')[1][:40].replace('\n', ' '))
     check('Aliquota crypto 33% mostrata', '33%' in t)
     check('Costi: TER e bollo', 'TER ponderato' in t and 'Bollo 0,2%' in t)
-    pg.click('[data-act=zain-new]'); pg.fill('#frm input[name=amount]', '1000'); pg.fill('#frm input[name=year]', '2022'); pg.click('#frm button[type=submit]'); pg.wait_for_timeout(400)
+    pg.click('[data-act=zain-new]'); pg.fill('#frm input[name=amount]', '1000'); pg.fill('#frm input[name=year]', str(time.localtime().tm_year - 4)); pg.click('#frm button[type=submit]'); pg.wait_for_timeout(400)
     t = pg.inner_text('#view')
-    check('Zainetto 2022: scade il 31/12/2026 (avviso rosso)', 'scade il 31/12/2026' in t)
+    check('Zainetto di 4 anni fa: scade il 31/12 di quest\'anno (avviso rosso)', f'scade il 31/12/{time.localtime().tm_year}' in t)
     pg.screenshot(path='/tmp/f_tax.png', full_page=True)
     # ---- FIRE ----
     pg.goto(B + '/#fire'); unlocked(pg)

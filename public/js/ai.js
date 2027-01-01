@@ -339,7 +339,8 @@ function quickAsks() {
     y = t.slice(0, 4),
     cur = t.slice(0, 7),
     last = EN.ymAdd(cur, -1),
-    first12 = EN.ymAdd(cur, -12) + '-01';
+    first12 = EN.ymAdd(cur, -12) + '-01',
+    early = cur.endsWith('-01');
   const endOf = k => {
     const d = new Date(+k.slice(0, 4), +k.slice(5), 0);
     return ds(d);
@@ -389,15 +390,26 @@ function quickAsks() {
         chart: { query: 'c', kind: 'barre' }
       }
     ],
-    [
-      "Dove spendo di più quest'anno?",
-      {
-        title: 'Esercenti principali ' + y,
-        queries: [Q({ group: 'esercente', from: y + '-01-01', to: t, limit: 10 })],
-        answer: "Quest'anno il primo è {a.top} con {a.top_value}; in totale hai speso {a}.",
-        chart: { query: 'a', kind: 'barre' }
-      }
-    ],
+    // in January "this year" has almost nothing yet: look at the last 12 months instead
+    early
+      ? [
+          'Dove spendo di più negli ultimi 12 mesi?',
+          {
+            title: 'Esercenti principali · ultimi 12 mesi',
+            queries: [Q({ group: 'esercente', from: first12, to: t, limit: 10 })],
+            answer: 'Negli ultimi 12 mesi il primo è {a.top} con {a.top_value}; in totale hai speso {a}.',
+            chart: { query: 'a', kind: 'barre' }
+          }
+        ]
+      : [
+          "Dove spendo di più quest'anno?",
+          {
+            title: 'Esercenti principali ' + y,
+            queries: [Q({ group: 'esercente', from: y + '-01-01', to: t, limit: 10 })],
+            answer: "Quest'anno il primo è {a.top} con {a.top_value}; in totale hai speso {a}.",
+            chart: { query: 'a', kind: 'barre' }
+          }
+        ],
     [
       'Entrate e uscite mese per mese',
       {

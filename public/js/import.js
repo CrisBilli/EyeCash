@@ -594,7 +594,7 @@ function importRows(rows) {
     )
       it.settle = true;
     else if (
-      amt < 0 &&
+      // a refund on the card (positive) belongs to the card too, or the card debt comes out too high
       /\*{4}/.test(full) &&
       /contactless|monofunzione|carta|card|visa|mastercard/i.test(full)
     )
@@ -880,6 +880,7 @@ function showImport(res) {
         added.push(t);
       });
       const nTr = addTradesFrom(pendingImport);
+      const nLink = EN.linkTransfers(S.tx);
       save();
       go('movimenti');
       toast(
@@ -887,7 +888,8 @@ function showImport(res) {
           (skE ? ` · ${skE} già presenti` : '') +
           (skM ? ` · ${skM} già inseriti a mano` : '') +
           (fixed ? ` · ${fixed} corretti (carta di credito)` : '') +
-          (nTr ? ` · ${nTr} operazioni titoli` : '')
+          (nTr ? ` · ${nTr} operazioni titoli` : '') +
+          (nLink ? ` · ${nLink} giroconti collegati` : '')
       );
       if (d.ai === '1') await aiCategorize(added.filter(t => t.cat === 'Altro' || t.cat === 'Altre entrate'));
     },
@@ -943,7 +945,7 @@ async function aiCategorize(list) {
 }
 
 const RULES = [
-  [/giroconto|trasferimento tra (i )?(miei )?conti/, 'Giroconti'],
+  [/giro ?conto|trasferimento tra (i )?(miei )?conti/, 'Giroconti'],
   [
     /compravendita titoli|acquisto titoli|vendita titoli|interactive brokers|degiro|directa sim|trade republic|scalable capital|sottoscrizione fond|versamento pac/,
     'Investimenti'

@@ -75,6 +75,7 @@ I18N.en = {
   '{0} · tocca una categoria per i movimenti': '{0} · tap a category to see its transactions',
   '{0} {1} da Claude': '{0} {1} from Claude',
   '{0} / mese': '{0} / month',
+  '{0} → fuori da EyeCash': '{0} → outside EyeCash',
   '{0} + carta {1}': '{0} + card {1}',
   '{0} a settimana': '{0} a week',
   '{0} acquisti vanno sul conto “Carta di credito” e i {1} addebiti mensili diventano giroconti, così ogni spesa conta una volta sola.':
@@ -164,6 +165,7 @@ I18N.en = {
   '1 finanziamento': '1 loan',
   '1 prezzo da verificare': '1 price to check',
   'A {0} anni: mediano {1}': 'At {0}: median {1}',
+  'A conto': 'To account',
   'A rate': 'In instalments',
   "A un'età fissa": 'At a fixed age',
   Abbina: 'Match',
@@ -481,6 +483,7 @@ I18N.en = {
   'Da addebitare': 'To be debited',
   'da aggiornare (quantità e prezzo di carico)': 'to update (quantity and book cost)',
   'da Claude': 'from Claude',
+  'Da conto': 'From account',
   'Da controllare': 'To check',
   'Da cosa è fatto': 'What it is made of',
   'Da cosa è fatto il tuo patrimonio': 'What your net worth is made of',
@@ -539,6 +542,7 @@ I18N.en = {
   'dopo ti restano {0}': '{0} left afterwards',
   'Dove posso risparmiare?': 'Where can I save?',
   'Dove spendi di più': 'Where you spend the most',
+  'Dove spendo di più negli ultimi 12 mesi?': 'Where do I spend the most over the last 12 months?',
   "Dove spendo di più quest'anno?": 'Where do I spend the most this year?',
   'Dove, in {0}': 'Where, in {0}',
   'Durata (anni)': 'Term (years)',
@@ -549,6 +553,7 @@ I18N.en = {
     'Is this (roughly) the same price you see at your broker for this holding? If so, the listing is the right one.',
   Elimina: 'Delete',
   Eliminato: 'Deleted',
+  'Eliminato su entrambi i conti': 'Deleted on both accounts',
   'Enel luce e gas': 'Enel power and gas',
   Entrata: 'Income',
   entrate: 'income',
@@ -585,6 +590,7 @@ I18N.en = {
   'Esercente / beneficiario': 'Merchant / payee',
   'Esercenti e beneficiari del periodo': 'Merchants and payees in the period',
   'Esercenti principali': 'Top merchants',
+  'Esercenti principali · ultimi 12 mesi': 'Top merchants · last 12 months',
   'Esporta copia leggibile (JSON)': 'Export readable copy (JSON)',
   'estratto conto': 'bank statement',
   'Età di ritiro': 'Retirement age',
@@ -627,6 +633,8 @@ I18N.en = {
     'Format not recognised. Turn on “Bank format recognition” in Settings → Privacy.',
   'Formato nuovo': 'New format',
   Frequenza: 'Frequency',
+  'Fuori da EyeCash (non seguito)': 'Outside EyeCash (not tracked)',
+  'fuori da EyeCash → {0}': 'outside EyeCash → {0}',
   Gen: 'Jan',
   'Genera nuovo token': 'Create new token',
   'Generato il {0}': 'Generated on {0}',
@@ -660,6 +668,7 @@ I18N.en = {
   'I dati di esempio verranno sostituiti.': 'The sample data will be replaced.',
   'I dati sono cifrati sul dispositivo con la tua password prima di arrivare al server. Il server tiene la cronologia delle ultime 200 versioni e un backup cifrato al giorno.':
     'Data is encrypted on the device with your password before reaching the server. The server keeps the history of the last 200 versions and one encrypted backup a day.',
+  'I due conti devono essere diversi': 'The two accounts must be different',
   'I tuoi dati sono cifrati. Inserisci la password per aprirli.':
     'Your data is encrypted. Enter the password to open it.',
   'I tuoi numeri': 'Your numbers',
@@ -932,6 +941,8 @@ I18N.en = {
     'In the last 12 complete months you spend on average {a} a month; the biggest item is {a.top} ({a.top_value} a month).',
   'Negli ultimi 12 mesi chiusi: entrate {b}, uscite {a}, risparmio {diff:b-a} ({pct:a/b} delle entrate è andato in spese).':
     'In the last 12 complete months: income {b}, spending {a}, saving {diff:b-a} ({pct:a/b} of income went on spending).',
+  'Negli ultimi 12 mesi il primo è {a.top} con {a.top_value}; in totale hai speso {a}.':
+    'Over the last 12 months the top one is {a.top} with {a.top_value}; in total you spent {a}.',
   'Nessun budget impostato': 'No budget set',
   'Nessun dato': 'No data',
   'Nessun dato nel periodo': 'No data in this period',
@@ -1276,6 +1287,9 @@ I18N.en = {
   'Salvato · rata {0}': 'Saved · payment {0}',
   'Salvato · regola imparata, {0} movimenti simili aggiornati':
     'Saved · rule learned, {0} similar transactions updated',
+  "Salvato · tolto il movimento collegato sull'altro conto":
+    'Saved · the linked transaction on the other account was removed',
+  'Salvato su entrambi i conti': 'Saved on both accounts',
   Sblocca: 'Unlock',
   'Sblocca con Face ID': 'Unlock with Face ID',
   'Sblocco con Face ID / impronta': 'Face ID / fingerprint unlock',
@@ -1288,6 +1302,7 @@ I18N.en = {
   "Scarica l'estratto conto in Excel o CSV dall'home banking e importalo in Movimenti. Formati sconosciuti e PDF vengono interpretati dall'AI, se attiva. Le categorie vengono dalle regole (e dall'AI) e i duplicati vengono saltati.":
     'Download the bank statement as Excel or CSV from online banking and import it in Transactions. Unknown formats and PDFs are read by the AI, if enabled. Categories come from the rules (and the AI) and duplicates are skipped.',
   'Scarico i prezzi storici…': 'Downloading price history…',
+  'Scegli almeno uno dei due conti': 'Choose at least one of the two accounts',
   'Scegli un altro listino': 'Choose another listing',
   'scelta da te': 'chosen by you',
   'scenario cattivo {0}': 'bad scenario {0}',
@@ -1354,6 +1369,7 @@ I18N.en = {
     'Only with a local AI model (Ollama on your server or network): sends the conversation and the results of the calculations on your data, which stay at home. With an external AI the server refuses it.',
   'solo la domanda': 'only the question',
   'Solo sintesi': 'Summary only',
+  'solo su questo conto': 'only on this account',
   'sotto il 15% le spese sono regolari': 'under 15% spending is regular',
   'sotto lo 0,3% è un buon livello': 'under 0.3% is a good level',
   Spesa: 'Groceries',

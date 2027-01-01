@@ -1251,6 +1251,55 @@
     const r = (ratePct || 0) / 1200;
     return r ? (principal * r) / (1 - Math.pow(1 + r, -months)) : principal / months;
   }
+
+  /* ---------- transfers between the user's own accounts ---------- */
+  const TRANSFER_CAT = 'Giroconti';
+  /** The two movements of a transfer of `amount` (> 0) from one account to another.
+   *  '' stands for an account that EyeCash does not follow: that side gets no movement. */
+  function transferLegs(from, to, amount) {
+    const a = Math.abs(+amount || 0),
+      legs = [];
+    if (from) legs.push({ accountId: from, amount: -a });
+    if (to) legs.push({ accountId: to, amount: a });
+    return legs;
+  }
+  /** Pairs up transfers recorded on one side only: same amount with opposite sign, on two different
+   *  accounts, at most `days` apart (bank dates differ by a day or two). Sets `pair` on both movements
+   *  (closest dates first) and drops links to movements that no longer exist. Returns the new pairs. */
+  function linkTransfers(tx, opt) {
+    const days = (opt && opt.days) ?? 4;
+    const ids = new Set(tx.map(t => t.id));
+    for (const t of tx) if (t.pair && !ids.has(t.pair)) delete t.pair;
+    const byCents = new Map();
+    for (const t of tx) {
+      if (t.cat !== TRANSFER_CAT || t.pair || t.ext || !t.amount) continue;
+      const c = Math.round(Math.abs(t.amount) * 100);
+      if (!byCents.has(c)) byCents.set(c, []);
+      byCents.get(c).push(t);
+    }
+    const dd = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+    let n = 0;
+    for (const list of byCents.values()) {
+      if (list.length < 2) continue;
+      const cand = [];
+      for (let i = 0; i < list.length; i++)
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i],
+            b = list[j];
+          if (a.accountId === b.accountId || a.amount > 0 === b.amount > 0) continue;
+          const d = dd(a.date, b.date);
+          if (d <= days) cand.push([d, a, b]);
+        }
+      cand.sort((x, y) => x[0] - y[0]);
+      for (const [, a, b] of cand) {
+        if (a.pair || b.pair) continue;
+        a.pair = b.id;
+        b.pair = a.id;
+        n++;
+      }
+    }
+    return n;
+  }
   function loanPrincipal(payment, ratePct, months) {
     if (!(payment > 0) || !(months > 0)) return 0;
     const r = (ratePct || 0) / 1200;
@@ -2156,6 +2205,8 @@ Rispondi sempre in ${en ? 'inglese' : 'italiano'}, anche se i dati o le domande 
     weekdayOf,
     loanPayment,
     loanPrincipal,
+    transferLegs,
+    linkTransfers,
     MEASURES,
     GROUPS
   };

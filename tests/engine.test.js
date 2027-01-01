@@ -891,3 +891,55 @@ test('consulente: gli investimenti periodici escono dalla liquidità ma non sono
   const late = E.runAdvice(r, { ...BASE, cash: 2000, investing: 300 });
   assert.ok(late.vars.best_month > late.vars.horizon, 'il mese migliore si cerca fino a 5 anni');
 });
+
+test('giroconti: transferLegs crea i due lati, o uno solo verso un conto non seguito', () => {
+  assert.deepEqual(E.transferLegs('fin', 'all', 17000), [
+    { accountId: 'fin', amount: -17000 },
+    { accountId: 'all', amount: 17000 }
+  ]);
+  assert.deepEqual(E.transferLegs('fin', '', 300), [{ accountId: 'fin', amount: -300 }]);
+  assert.deepEqual(E.transferLegs('', 'fin', 42000), [{ accountId: 'fin', amount: 42000 }]);
+});
+
+test('giroconti: linkTransfers collega i due lati (data vicina, segno opposto, conti diversi)', () => {
+  const tx = [
+    { id: 'a', cat: 'Giroconti', accountId: 'fin', amount: 42000, date: '2026-12-10' },
+    { id: 'b', cat: 'Giroconti', accountId: 'all', amount: -42000, date: '2026-12-09' },
+    { id: 'c', cat: 'Giroconti', accountId: 'fin', amount: -17000, date: '2026-12-11' },
+    { id: 'd', cat: 'Giroconti', accountId: 'all', amount: 17000, date: '2026-12-11' },
+    // same account: never a pair
+    { id: 'e', cat: 'Giroconti', accountId: 'fin', amount: 50, date: '2026-12-01' },
+    { id: 'f', cat: 'Giroconti', accountId: 'fin', amount: -50, date: '2026-12-01' },
+    // too far apart
+    { id: 'g', cat: 'Giroconti', accountId: 'fin', amount: -70, date: '2026-12-01' },
+    { id: 'h', cat: 'Giroconti', accountId: 'all', amount: 70, date: '2026-12-20' },
+    // not a transfer
+    { id: 'i', cat: 'Spesa', accountId: 'fin', amount: -20, date: '2026-12-02' },
+    { id: 'j', cat: 'Giroconti', accountId: 'all', amount: 20, date: '2026-12-02' },
+    // declared as going outside EyeCash
+    { id: 'k', cat: 'Giroconti', accountId: 'fin', amount: -1200, date: '2026-11-21', ext: true },
+    { id: 'l', cat: 'Giroconti', accountId: 'rev', amount: 1200, date: '2026-11-21' }
+  ];
+  assert.equal(E.linkTransfers(tx), 2);
+  const by = Object.fromEntries(tx.map(t => [t.id, t.pair]));
+  assert.equal(by.a, 'b');
+  assert.equal(by.b, 'a');
+  assert.equal(by.c, 'd');
+  assert.equal(by.d, 'c');
+  for (const k of 'efghijkl') assert.equal(by[k], undefined, k);
+  // running again changes nothing
+  assert.equal(E.linkTransfers(tx), 0);
+});
+
+test('giroconti: linkTransfers sceglie la data più vicina e pulisce i collegamenti rotti', () => {
+  const tx = [
+    { id: 'x', cat: 'Giroconti', accountId: 'fin', amount: -100, date: '2026-12-10' },
+    { id: 'far', cat: 'Giroconti', accountId: 'all', amount: 100, date: '2026-12-13' },
+    { id: 'near', cat: 'Giroconti', accountId: 'all', amount: 100, date: '2026-12-10' },
+    { id: 'z', cat: 'Giroconti', accountId: 'fin', amount: -5, date: '2026-12-10', pair: 'gone' }
+  ];
+  assert.equal(E.linkTransfers(tx), 1);
+  assert.equal(tx[0].pair, 'near');
+  assert.equal(tx[1].pair, undefined);
+  assert.equal(tx[3].pair, undefined);
+});

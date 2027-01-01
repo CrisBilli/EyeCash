@@ -1,5 +1,14 @@
 # EyeCash · Novità
 
+## 1.5.4
+- **Giroconti tra i tuoi conti, collegati.** Un trasferimento ora ha un conto di partenza e uno di arrivo. Se segui tutti e due i conti in EyeCash, l'app crea il movimento anche sull'altro conto e li tiene collegati: se cambi importo o data si aggiorna anche l'altro, se lo elimini spariscono tutti e due. Così il saldo di entrambi i conti torna giusto. Per un conto che non segui (per esempio una carta prepagata) scegli "Fuori da EyeCash".
+- I giroconti che hai già, uno su ciascun conto, vengono collegati da soli (stesso importo con segno opposto, date vicine). Nella lista movimenti vedi per esempio "Conto corrente → Conto deposito"; un giroconto presente su un conto solo è segnato con "solo su questo conto".
+- Un movimento letto da un estratto conto non viene mai cancellato per "trascinamento": se elimini il suo gemello, resta e viene solo scollegato.
+- **Importazione:** riconosce anche "giro conto" scritto con lo spazio. I rimborsi sulla carta di credito restano sulla carta, così il debito della carta non risulta più alto del vero.
+- **Grafici sul computer:** su schermo largo le etichette (mesi, media) non sono più stirate e si leggono bene, anche nel report.
+- **L'Occhio, a gennaio:** la domanda rapida sugli esercenti guarda gli ultimi 12 mesi invece dell'anno appena iniziato, che è ancora vuoto.
+- Corretto: modificando un trasferimento in entrata, l'importo diventava in uscita.
+
 ## 1.5.3
 - **Nuova pagina del progetto** con una demo di 65 secondi in italiano e in inglese, con musica originale e una scena che mostra come tutto resta in casa (telefono, server, PC con l'AI): le risposte dell'Occhio sono quelle vere di un modello locale (qwen3:8b su una scheda da 8 GB), i dati sono di una persona inventata.
 - **Quanto costa un'AI privata in casa:** una tabella con tre fasce di scheda video (8, 24 e 48 GB), il costo indicativo, il modello consigliato e il livello atteso per cifre, pareri e consigli. Cosa è misurato e cosa è atteso è scritto chiaramente, con le fonti.
