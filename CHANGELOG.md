@@ -1,5 +1,8 @@
 # EyeCash · Novità
 
+## 1.5.6
+- **Importazione, spese con la carta scritte a mano:** se avevi segnato a mano sul conto corrente una spesa pagata con la carta di credito, importando l'estratto la stessa spesa compariva due volte, una sul conto e una sulla carta, e il saldo del conto risultava più basso. Ora l'app la riconosce come la stessa spesa (stesso importo, date vicine): tiene la tua descrizione e la tua categoria e la sposta sulla carta.
+
 ## 1.5.5
 - **Report stampato o salvato in PDF:** con il tema scuro i numeri grandi (entrate, uscite, patrimonio, indicatori) uscivano bianchi su fondo bianco e non si leggevano. Ora su carta sono scuri e nitidi.
 - **Report più completo:**

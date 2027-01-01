@@ -112,6 +112,15 @@ with sync_playwright() as p:
       return (r.items||r).map(i=>[i.amount,i.acc||'',i.cat])})()""")
     check('carta: il rimborso resta sulla carta', [103, 'card'] in [x[:2] for x in rows] and [-40, 'main', 'Giroconti'] in rows, rows)
 
+    # ---- a card purchase typed in by hand on the current account is the same purchase ----
+    m = S(pg, """(()=>{const d=today();S.accounts=[{id:'fin',name:'Conto corrente',type:'Conto',balance0:0},{id:'cc',name:'Carta di credito',type:'Carta',balance0:0}];
+      S.tx=[{id:'man1',date:d,amount:-21.9,cat:'Ristoranti',accountId:'fin',note:'Sushi'},{id:'man2',date:d,amount:-50,cat:'Spesa',accountId:'fin',note:'Coop'}];
+      const r=matchExisting([{date:d,amount:-21.9,note:'LINGERON SUSHI',cat:'Ristoranti',accountId:'cc'},{date:d,amount:50,note:'Rimborso',cat:'Altre entrate',accountId:'cc'},{date:d,amount:-50,note:'COOP',cat:'Spesa',accountId:'fin'}],'fin');
+      return r.map(x=>x&&[x.t.id,!!x.cross])})()""")
+    check('carta: spesa scritta a mano sul conto riconosciuta come la stessa', m[0] == ['man1', True], m)
+    check('carta: un rimborso non si aggancia a una spesa a mano', m[1] is None, m)
+    check('conto: la spesa a mano sullo stesso conto resta riconosciuta', m[2] == ['man2', False], m)
+
     # ---- chart labels keep their size on a wide screen ----
     S(pg, """(()=>{const m=lastMonths(13);S.tx=m.map((k,i)=>({id:'s'+i,date:k+'-05',amount:-(100+i*20),cat:'Spesa',accountId:'fin',note:'Coop'}));save()})()""")
     pg.goto(B + '/#statistiche'); unlocked(pg); pg.wait_for_timeout(800)

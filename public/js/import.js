@@ -724,28 +724,29 @@ function matchExisting(items, accountId) {
     }
   });
   const manual = pool.filter(t => t.src !== 'imp' && !used.has(t.id));
+  // a card purchase is often typed in by hand on the current account it is paid from:
+  // it is still the same purchase, so a manual entry there matches too (and then moves to the card)
+  const isCardAcc = id => S.accounts.some(a => a.id === id && isCard(a));
   items.forEach((it, i) => {
     if (res[i]) return;
     let best = null,
       score = -1e9;
     for (const t of manual) {
-      if (
-        used.has(t.id) ||
-        t.accountId !== accOf(it) ||
-        Math.round(t.amount * 100) !== Math.round(it.amount * 100)
-      )
+      const same = t.accountId === accOf(it);
+      const cross = !same && it.amount < 0 && isCardAcc(accOf(it)) && t.accountId === accountId;
+      if (used.has(t.id) || !(same || cross) || Math.round(t.amount * 100) !== Math.round(it.amount * 100))
         continue;
       const dd = dDiff(it.date, t.date);
       if (dd < -2 || dd > 5) continue;
-      const s = (t.cat === it.cat ? 10 : 0) - Math.abs(dd);
+      const s = (t.cat === it.cat ? 10 : 0) - Math.abs(dd) - (cross ? 3 : 0);
       if (s > score) {
         score = s;
-        best = t;
+        best = { t, cross };
       }
     }
     if (best) {
-      used.add(best.id);
-      res[i] = { t: best, exact: false };
+      used.add(best.t.id);
+      res[i] = { t: best.t, exact: false, cross: best.cross };
     }
   });
   return res;
@@ -868,6 +869,7 @@ function showImport(res) {
         if (m && d.dup !== 'add') {
           skM++;
           if (!m.t.bankNote) m.t.bankNote = it.note;
+          if (m.cross) m.t.accountId = it.accountId; // typed on the current account, paid with the card
           return;
         } // keep the user's entry and attach the bank's description
         const t = { id: uid(), ...it, src: 'imp', accountId: it.accountId || d.accountId };
