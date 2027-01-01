@@ -177,7 +177,19 @@ function txForm(t, pre) {
       { k: 'accountId', label: 'Conto', type: 'select', v: t.accountId, options: accOpts(), cls: 'not-tr' },
       { k: 'from', label: 'Da conto', type: 'select', v: from, options: sides, cls: 'only-tr' },
       { k: 'to', label: 'A conto', type: 'select', v: to, options: sides, cls: 'only-tr' },
-      { k: 'date', label: 'Data', type: 'date', v: t.date }
+      { k: 'date', label: 'Data', type: 'date', v: t.date },
+      {
+        k: 'ded',
+        label: 'Detraibile nel 730',
+        type: 'select',
+        v: t.ded || '',
+        options: [
+          ['', 'No'],
+          ['san', 'Spesa sanitaria'],
+          ['vet', 'Spesa veterinaria']
+        ],
+        cls: 'only-out'
+      }
     ],
     d => {
       const a = Math.abs(num(d.amount));
@@ -204,6 +216,7 @@ function txForm(t, pre) {
         accountId: d.accountId,
         date: d.date || today()
       };
+      if (d.kind === 'out' && d.ded) o.ded = d.ded;
       let learned = 0,
         dropped = false;
       if (isNew) S.tx.push({ id: uid(), ...o });
@@ -212,6 +225,7 @@ function txForm(t, pre) {
         const prevCat = t.cat;
         dropped = dropPeer(cur);
         delete cur.ext;
+        delete cur.ded;
         Object.assign(cur, o);
         const k = normKey(o.note);
         if (k && prevCat !== o.cat) {

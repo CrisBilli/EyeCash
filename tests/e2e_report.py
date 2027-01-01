@@ -52,6 +52,34 @@ with sync_playwright() as p:
     pg.evaluate("REP.detail='summary';go('report')"); pg.wait_for_timeout(400)
     vs = pg.inner_text('.report')
     check('Solo sintesi (12 mesi): niente esercenti né movimenti, entrate sì', 'Dove spendi di più' not in vs and 'Tutti i movimenti' not in vs and 'Stipendio medio' in vs)
+    # 730: deductible medical and vet expenses, with allowance and 19%
+    pg.evaluate("""(()=>{const y=today().slice(0,4), a=S.accounts.find(x=>!isCard(x)).id;
+      S.tx.push({id:'d1',date:y+'-01-02',amount:-400,cat:'Salute',accountId:a,note:'Dentista'},
+                {id:'d2',date:y+'-01-02',amount:-38.5,cat:'Altro',accountId:a,note:'Farmacia Centrale'},
+                {id:'d3',date:y+'-01-02',amount:-700,cat:'Animali',accountId:a,note:'Clinica veterinaria'});
+      REP.mode='year';REP.key=y;REP.detail='full';go('report')})()"""); pg.wait_for_timeout(400)
+    v7 = pg.inner_text('.report')
+    n7 = pg.evaluate("document.querySelectorAll('[data-act=rep-ded]').length")
+    ids7 = pg.evaluate("[...document.querySelectorAll('[data-act=rep-ded]')].map(b=>b.dataset.id)")
+    check('730: spese possibili suggerite (Salute, farmacia, veterinario)', 'Possibili spese detraibili non segnate' in v7 and all(i in ids7 for i in ['d1', 'd2', 'd3']), n7)
+    pg.click('[data-act=rep-ded-all]'); pg.wait_for_timeout(400)
+    ded = pg.evaluate("Object.fromEntries(['d1','d2','d3'].map(i=>[i,S.tx.find(t=>t.id===i).ded]))")
+    check('730: «Segna tutte» sceglie sanitaria o veterinaria', ded == {'d1': 'san', 'd2': 'san', 'd3': 'vet'}, ded)
+    r = pg.evaluate("EN.tax730(S.tx.filter(t=>t.ded&&t.date.startsWith(today().slice(0,4))))")
+    san = pg.evaluate("-S.tx.filter(t=>t.ded==='san'&&t.date.startsWith(today().slice(0,4))).reduce((a,t)=>a+t.amount,0)")
+    check('730: detrazione = 19% oltre la franchigia, veterinarie max 550 €', san >= 438.5 and r['sanDed'] == round((san - 129.11) * 0.19, 2) and r['vetDed'] == 79.97, r)
+    v7 = pg.inner_text('.report')
+    check('730: riepilogo e elenco nel report annuale', 'Detrazione totale stimata' in v7 and 'Clinica veterinaria' in v7 and 'contano al massimo' in v7)
+    with pg.expect_download() as dl:
+        pg.click('[data-act=rep-730-csv]')
+    csv = open(dl.value.path(), encoding='utf-8-sig').read()
+    check('730: esportazione CSV', 'Dentista' in csv and 'Veterinaria' in csv and 'Detrazione stimata' in csv and '38,50' in csv, csv.splitlines()[:2])
+    pg.evaluate("txForm(S.tx.find(t=>t.id==='d1'))"); pg.wait_for_timeout(300)
+    check('730: nel movimento si sceglie «Detraibile nel 730»', pg.evaluate("document.querySelector('#frm [name=ded]').value") == 'san' and pg.is_visible('#frm [name=ded]'))
+    pg.evaluate("closeForm()"); pg.wait_for_timeout(200)
+    pg.evaluate("REP.detail='summary';go('report')"); pg.wait_for_timeout(300)
+    vs7 = pg.inner_text('.report')
+    check('730 in «Solo sintesi»: totali sì, elenco no', 'Detrazione totale stimata' in vs7 and 'Clinica veterinaria' not in vs7)
     pg.emulate_media(media='print')
     # on paper every big number must be dark, readable text (the dark theme draws them as a white gradient)
     ink = pg.evaluate("""[...document.querySelectorAll('.report .kpi .val:not(.up):not(.down), .report .hval')].map(e=>{const c=getComputedStyle(e);

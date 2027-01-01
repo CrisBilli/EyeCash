@@ -1300,6 +1300,23 @@
     }
     return n;
   }
+
+  /* ---------- 730: tax-deductible expenses (Italy) ---------- */
+  /** Rules for expenses paid in 2026 (730 filed in 2027): 19% of what exceeds a 129,11 € allowance;
+   *  veterinary expenses count up to 550 € a year. In full only up to 120.000 € of income. */
+  const TAX730 = { rate: 0.19, allowance: 129.11, vetCap: 550 };
+  /** Totals and estimated deduction from a list of movements marked ded:'san' or 'vet'.
+   *  Medical and veterinary expenses each have their own 129,11 € allowance. */
+  function tax730(list) {
+    const r2 = x => Math.round(x * 100) / 100;
+    const sum = k => r2(list.filter(t => t.ded === k && t.amount < 0).reduce((a, t) => a - t.amount, 0));
+    const san = sum('san'),
+      vet = sum('vet');
+    const vetBase = Math.min(vet, TAX730.vetCap);
+    const sanDed = r2(Math.max(0, san - TAX730.allowance) * TAX730.rate),
+      vetDed = r2(Math.max(0, vetBase - TAX730.allowance) * TAX730.rate);
+    return { san, vet, vetBase, sanDed, vetDed, total: r2(sanDed + vetDed) };
+  }
   function loanPrincipal(payment, ratePct, months) {
     if (!(payment > 0) || !(months > 0)) return 0;
     const r = (ratePct || 0) / 1200;
@@ -2206,6 +2223,8 @@ Rispondi sempre in ${en ? 'inglese' : 'italiano'}, anche se i dati o le domande 
     loanPayment,
     loanPrincipal,
     transferLegs,
+    tax730,
+    TAX730,
     linkTransfers,
     MEASURES,
     GROUPS

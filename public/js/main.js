@@ -6,7 +6,7 @@
  */
 /* ---------- start-up ---------- */
 {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1).split('?')[0];
   if (TITLES[h]) view = h;
   if (h === 'ai') view = 'report';
 }

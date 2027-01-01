@@ -22,6 +22,8 @@ EyeCash has been tested end to end with the exports of the Italian bank **Fineco
 | *Portafoglio di sintesi* (`.xls`) | current positions, quantities, average cost, ISIN |
 | *Movimenti Dossier Titoli* (Excel) | exact investment history matched by ISIN |
 
+The CSV statement of **Revolut** (English or Italian) is recognised too. Only completed rows in euro from the main balance are imported, with fees included. Pending or reverted rows, other currencies and savings vaults are skipped and counted in the preview. Top-ups become transfers and link by themselves to the matching transfer on the account they came from. Create a "Revolut" account first and import the statement onto it.
+
 Other banks and brokers go through the generic importer described below. Reports about what works (and what does not) for your bank are very welcome: open an issue with the bank name and **only the column headers** of the file, never real rows.
 
 ## How a statement is read
@@ -34,7 +36,7 @@ Before anything is saved you see a **preview**: new rows, exact duplicates, and 
 
 ### Duplicates and your manual entries
 
-Import the same file twice and nothing is duplicated. If you had already typed *"12,50 pizza"* and the bank row for the same amount on the same account arrives a few days later with its own description, it is recognised as the **same payment**: your entry is kept, with your category and note, and the bank's description is attached to it. In the preview you can choose to add the bank rows anyway.
+Import the same file twice and nothing is duplicated. If you had already typed *"12,50 pizza"* and the bank row for the same amount on the same account arrives a few days later with its own description, it is recognised as the **same payment**: your entry is kept, with your category and note, and the bank's description is attached to it. This also works when you typed a card purchase on the current account: the entry is moved to the card. In the preview you can choose to add the bank rows anyway.
 
 ### Categories
 

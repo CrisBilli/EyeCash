@@ -94,6 +94,8 @@ I18N.en = {
   '{0} movimenti ·': '{0} transactions ·',
   '{0} movimenti sembrano già inseriti a mano': '{0} transactions seem to be already entered by hand',
   '{0} operazioni': '{0} trades',
+  '{0} pagate in contanti: sono detraibili solo farmaci, dispositivi medici e prestazioni di strutture pubbliche o accreditate.':
+    '{0} paid in cash: only medicines, medical devices and services from public or accredited facilities are deductible.',
   '{0} posizioni': '{0} holdings',
   "{0} posizioni che hai nell'app non sono nel file": '{0} holdings you have in the app are not in the file',
   '{0} posizioni senza operazioni non sono incluse': '{0} holdings without trades are not included',
@@ -104,7 +106,10 @@ I18N.en = {
     '{0} You can also use the microphone on the iPhone keyboard.',
   '{0} rate · interessi totali {1}': '{0} payments · total interest {1}',
   '{0} righe non di compravendita ignorate ·': '{0} rows that are not trades ignored ·',
+  '{0} righe saltate: in sospeso, annullate, in altre valute o dei salvadanai.':
+    '{0} rows skipped: pending, reverted, in other currencies or from savings vaults.',
   '{0} rispetto al periodo prima': '{0} vs the previous period',
+  '{0} spese segnate come detraibili': '{0} expenses marked as deductible',
   '{0} su {1} investiti': '{0} on {1} invested',
   '{0} su quanto comprato': '{0} on what you bought',
   "{0} titoli dell'estratto conto non sono abbinati a una posizione: {1}.":
@@ -131,6 +136,8 @@ I18N.en = {
   '{m} delle posizioni': '{m} of the holdings',
   '{n} movimenti': '{n} transactions',
   '{n} posizioni': '{n} holdings',
+  '**Spese detraibili {0}** (730 del {1})': '**Deductible expenses {0}** (730 filed in {1})',
+  '**Totale stimato: {0}**': '**Estimated total: {0}**',
   '*mancato guadagno rispetto a costi zero, ipotizzando il 5% annuo. Registra i dividendi come entrate di categoria "Dividendi e cedole".':
     '*lost return compared with zero costs, assuming 5% a year. Record dividends as income in the "Dividends and coupons" category.',
   '% delle entrate spese': '% of income spent',
@@ -167,6 +174,7 @@ I18N.en = {
   '0 se ad accumulazione': '0 if accumulating',
   '1 finanziamento': '1 loan',
   '1 prezzo da verificare': '1 price to check',
+  '730 · spese detraibili {0}': '730 · deductible expenses {0}',
   'A {0} anni: mediano {1}': 'At {0}: median {1}',
   'A conto': 'To account',
   'A rate': 'In instalments',
@@ -180,6 +188,7 @@ I18N.en = {
   Account: 'Account',
   Accrediti: 'Payments',
   Acquisto: 'Buy',
+  'Acquisto registrato: {0} × {1} a {2}': 'Purchase recorded: {0} × {1} at {2}',
   'Addebiti automatici nei prossimi 30 giorni': 'Automatic debits in the next 30 days',
   'affidabilità {0}': 'reliability {0}',
   Affitto: 'Rent',
@@ -197,6 +206,7 @@ I18N.en = {
   "Aggiungi o importa le tue posizioni per impostare l'allocazione.":
     'Add or import your holdings to set the allocation.',
   'Aggiungi prima la posizione in Investimenti': 'First add the holding in Investments',
+  'Aggiungo {0} a {1} (categoria Investimenti).': 'I add {0} to {1} (Investments category).',
   Aggiunto: 'Added',
   Ago: 'Aug',
   Agosto: 'August',
@@ -269,6 +279,7 @@ I18N.en = {
     'App locked. Unlock with Face ID, fingerprint or the device PIN.',
   'Appena raggiungo il numero FIRE': 'As soon as I reach the FIRE number',
   Apr: 'Apr',
+  'Apri il report {0}': 'Open the {0} report',
   "Apri l'app tramite": 'Open the app through',
   'Apri nel simulatore': 'Open in the planner',
   Aprile: 'April',
@@ -340,11 +351,14 @@ I18N.en = {
     'Indicative calculation with the 2026 Italian tax rules (ETFs 26% with no offsetting of gains, government bonds 12.5%, crypto 33%). Not financial or tax advice.',
   'Calcolo informativo con le regole fiscali italiane 2026. Non è consulenza finanziaria o fiscale.':
     'Indicative calculation with the 2026 Italian tax rules. Not financial or tax advice.',
+  'Calcolo: 19% sulla parte oltre {0}; veterinarie fino a {1}. Pagamenti tracciabili, detrazione piena fino a 120.000 € di reddito.':
+    'How: 19% of the part above {0}; veterinary up to {1}. Traceable payments, full deduction up to €120,000 of income.',
   'Calcolo…': 'Calculating…',
   'Calendario spese': 'Spending calendar',
   'Cambia listino': 'Change listing',
   'Cambia questa impostazione quando sei online': 'Change this setting when you are online',
   Cambio: 'Exchange rate',
+  'Cancella la spesa del sushi del 19': 'Delete the sushi expense on the 19th',
   'Cancella tutti i dati': 'Delete all data',
   'Cancellare tutto?': 'Delete everything?',
   'Capitale di partenza': 'Starting capital',
@@ -450,6 +464,7 @@ I18N.en = {
   Consulente: 'Advisor',
   'Contando i pagamenti con "bar" o "caffè" nella descrizione.':
     'Counting payments with "bar" or "caffè" in the description.',
+  'contano al massimo {0}': 'count up to {0}',
   Contanti: 'Cash',
   Conti: 'Accounts',
   'conti e contanti rispetto a tutte le attività': 'accounts and cash compared with all assets',
@@ -466,6 +481,8 @@ I18N.en = {
   'Copialo ora: non verrà più mostrato. Incolla in Claude Desktop → Impostazioni → Sviluppatore → Modifica configurazione (vedi docs/GUIDA.md, sezione 6).':
     'Copy it now: it will not be shown again. Paste it in Claude Desktop → Settings → Developer → Edit config (see docs/GUIDA.md, section 6).',
   Copiato: 'Copied',
+  Correggi: 'Correct',
+  'Corretto: {0} · {1} → {2}': 'Corrected: {0} · {1} → {2}',
   'corrispondono a spese che hai inserito a mano (stesso importo, data vicina).':
     'match expenses you entered by hand (same amount, close date).',
   'Cosa hai speso?': 'What did you spend?',
@@ -529,6 +546,11 @@ I18N.en = {
   "Deprezzamento stimato: {0}% all'anno (applicato in automatico)":
     'Estimated depreciation: {0}% a year (applied automatically)',
   Descrizione: 'Description',
+  'Detraibile nel 730': 'Deductible in the 730',
+  'Detrazione sanitaria stimata': 'Estimated medical deduction',
+  'Detrazione stimata': 'Estimated deduction',
+  'Detrazione totale stimata': 'Estimated total deduction',
+  'Detrazione veterinaria stimata': 'Estimated veterinary deduction',
   'di {0}': 'of {0}',
   'Di nuovo online': 'Back online',
   'Di nuovo online: modifiche sincronizzate': 'Back online: changes synced',
@@ -538,6 +560,8 @@ I18N.en = {
   Dicembre: 'December',
   Differenza: 'Difference',
   'differenza tra inizio e fine del periodo': 'difference between the start and the end of the period',
+  'Dimmi cosa cambiare, ad esempio «correggi la spesa del sushi del 19 in 25 €» o «… in Ristoranti».':
+    'Tell me what to change, for example “correct the sushi expense on the 19th to €25” or “… to Restaurants”.',
   Disattivata: 'Off',
   Disattivato: 'Off',
   'Dividendi e cedole': 'Dividends and coupons',
@@ -567,6 +591,8 @@ I18N.en = {
   Elimina: 'Delete',
   Eliminato: 'Deleted',
   'Eliminato su entrambi i conti': 'Deleted on both accounts',
+  'Eliminato su entrambi i conti: {0} · {1}': 'Deleted on both accounts: {0} · {1}',
+  'Eliminato: {0} · {1}': 'Deleted: {0} · {1}',
   'Enel luce e gas': 'Enel power and gas',
   Entrata: 'Income',
   entrate: 'income',
@@ -608,6 +634,7 @@ I18N.en = {
   'Esercenti principali': 'Top merchants',
   'Esercenti principali · ultimi 12 mesi': 'Top merchants · last 12 months',
   'Esporta copia leggibile (JSON)': 'Export readable copy (JSON)',
+  'Esporta CSV per il 730': 'Export CSV for the 730',
   'estratto conto': 'bank statement',
   'Età di ritiro': 'Retirement age',
   'Età fine piano': 'End-of-plan age',
@@ -649,6 +676,7 @@ I18N.en = {
   'Formato non riconosciuto. Attiva “Riconoscimento formato banca” in Impostazioni → Privacy.':
     'Format not recognised. Turn on “Bank format recognition” in Settings → Privacy.',
   'Formato nuovo': 'New format',
+  Franchigia: 'Allowance',
   Frequenza: 'Frequency',
   'Fuori da EyeCash (non seguito)': 'Outside EyeCash (not tracked)',
   'fuori da EyeCash → {0}': 'outside EyeCash → {0}',
@@ -678,6 +706,7 @@ I18N.en = {
   'Guadagno totale': 'Total gain',
   'Hai superato il budget di': 'You went over budget by',
   'Ho capito ({0}): {1}. Correggi i campi se serve.': 'Understood ({0}): {1}. Adjust the fields if needed.',
+  'Ho comprato 3 quote di VWCE a 120 €': 'I bought 3 units of VWCE at €120',
   'Ho speso 12,50 € al bar': 'Spent €12.50 at the bar',
   'I controlli': 'The checks',
   'I dati di esempio verranno rimossi. Partirai con un conto vuoto: imposta saldo iniziale, budget e ricorrenti.':
@@ -704,6 +733,7 @@ I18N.en = {
   'Il modo migliore: importa i': 'The best way: import the',
   'Il modo più efficiente: non vendi, non paghi tasse':
     'The most efficient way: you sell nothing, you pay no taxes',
+  'Il movimento non c’è più.': 'The transaction is no longer there.',
   'Il portafoglio vale {a}; la classe principale è {a.top} con {a.top_value}.':
     'The portfolio is worth {a}; the main class is {a.top} with {a.top_value}.',
   'Il prezzo non si aggiorna da giorni: titolo sospeso o simbolo sbagliato?':
@@ -808,6 +838,8 @@ I18N.en = {
   "L'AI sta studiando il formato della banca…": 'The AI is learning the bank format…',
   "La banca usa nomi abbreviati: qui scegli a quale posizione corrisponde ciascuno. L'app li abbina da sola confrontando quantità e costo; correggi solo se serve.":
     'The bank uses abbreviated names: here you choose which holding each one is. The app matches them by comparing quantity and cost; correct only if needed.',
+  'la detrazione del 19% vale solo sulla parte che la supera':
+    'the 19% deduction only applies to the part above it',
   "La frase viene interpretata dall'AI (solo la frase, nient'altro). Controlli tutto prima di salvare.":
     'The sentence is interpreted by the AI (only the sentence, nothing else). You check everything before saving.',
   "La lettura dei PDF è spenta (Impostazioni → Privacy): invierebbe il documento intero. Meglio scaricare l'estratto in Excel o CSV.":
@@ -955,6 +987,8 @@ I18N.en = {
   'Mutuo casa': 'Home mortgage',
   'Mutuo sul prezzo': 'Loan to price',
   'Nascondi saldi': 'Hide balances',
+  'Ne ho trovate altre {0} da controllare (Salute, farmacia, visite): segnale nel report annuale.':
+    'I found {0} more to check (Health, pharmacy, visits): mark them in the yearly report.',
   'negli ultimi {0} mesi': 'in the last {0} months',
   'negli ultimi 12 mesi': 'in the last 12 months',
   'Negli ultimi 12 mesi chiusi spendi in media {a} al mese; la voce più pesante è {a.top} ({a.top_value} al mese).':
@@ -992,11 +1026,15 @@ I18N.en = {
   'nessuna rata in corso': 'no loan payments',
   'Nessuna spesa': 'No spending',
   'Nessuna spesa questo mese': 'No spending this month',
+  'Nessuna spesa segnata come detraibile nel {0}. Nel movimento scegli «Detraibile nel 730».':
+    'No expense marked as deductible in {0}. In the transaction choose “Deductible in the 730”.',
+  'Nessuna spesa segnata come detraibile.': 'No expense marked as deductible.',
   'Nessuna vendita ancora': 'No sales yet',
   'Nessuno ancora.': 'None yet.',
   'Netto del debito: {0}': 'Net of debt: {0}',
   'Niente di nuovo da segnalare': 'Nothing new to report',
   'Niente in scadenza': 'Nothing due',
+  'no (contanti)': 'no (cash)',
   'No, torna ai risultati': 'No, back to the results',
   Nome: 'Name',
   'Nome (es. la banca o il broker)': 'Name (e.g. the bank or the broker)',
@@ -1017,7 +1055,10 @@ I18N.en = {
   'Non sono riuscito a rispondere': 'I could not answer',
   'Non tassato (es. fondo pensione)': 'Not taxed (e.g. pension fund)',
   "Non torna? Fai interpretare il file all'AI": "Doesn't add up? Let the AI read the file",
+  'Non trovo la posizione da vendere': 'I cannot find the holding to sell',
   'Non trovo le colonne Data e Importo nel file.': "I can't find the Date and Amount columns in the file.",
+  'Non trovo un movimento che corrisponda. Prova con il nome, la data o l’importo, ad esempio «cancella la spesa da 14 € del 25».':
+    'I cannot find a matching transaction. Try with the name, the date or the amount, for example “delete the €14 expense on the 25th”.',
   Normale: 'Normal',
   Nota: 'Note',
   'Notaio, tasse, agenzia (€)': 'Notary, taxes, agency (€)',
@@ -1079,6 +1120,7 @@ I18N.en = {
   Operazioni: 'Trades',
   'operazioni ({0} acquisti, {1} vendite) dal {2} al {3}, su {4} titoli ({5} nel portafoglio, abbinati per ISIN).':
     'trades ({0} buys, {1} sells) from {2} to {3}, on {4} holdings ({5} in the portfolio, matched by ISIN).',
+  'Oppure segna qui sotto quelle trovate.': 'Or mark the ones found below.',
   'Oro e materie prime': 'Gold and commodities',
   Ott: 'Oct',
   'ottime, buone, da sistemare': 'great, good, needs work',
@@ -1088,6 +1130,7 @@ I18N.en = {
   Ottobre: 'October',
   Pagamento: 'Payment',
   'Pagamento carta di credito dal conto': 'Credit card payment from the account',
+  'Pagamento tracciabile': 'Traceable payment',
   'paia di scarpe da ginnastica': 'pairs of running shoes',
   Palestra: 'Gym',
   Panoramica: 'Overview',
@@ -1128,8 +1171,10 @@ I18N.en = {
   'Portafoglio rimosso: le posizioni sono in': 'Portfolio removed: the holdings are in',
   'Portafoglio titoli riconosciuto': 'Securities portfolio recognised',
   Posizione: 'Holding',
+  'Posizione: {0} quote → {1}': 'Holding: {0} units → {1}',
   Posizioni: 'Holdings',
   'Posizioni chiuse': 'Closed positions',
+  'Possibili spese detraibili non segnate: {0}': 'Possible deductible expenses not marked: {0}',
   'Posso permettermelo?': 'Can I afford it?',
   "Posso permettermi un'auto da 20.000 € a marzo?": 'Can I afford a €20,000 car in March?',
   'Prestito personale': 'Personal loan',
@@ -1173,6 +1218,7 @@ I18N.en = {
   'Puoi spendere ancora': 'You can still spend',
   'Q.tà': 'Qty',
   'Quadro generale': 'Overview',
+  'Quale vuoi eliminare?': 'Which one do you want to delete?',
   Quando: 'When',
   'quando fallisce, i soldi finiscono in media a {0} anni':
     'when it fails, the money runs out on average at {0}',
@@ -1185,6 +1231,7 @@ I18N.en = {
   'quanto cambiano le uscite da un mese all’altro': 'how much spending changes from one month to the next',
   'quanto del patrimonio lavora sui mercati': 'how much of your net worth works on the markets',
   'Quanto investi questo mese (€)': 'How much you invest this month (€)',
+  'Quanto posso detrarre nel 730?': 'How much can I deduct in my 730?',
   'quanto potresti destinare a un nuovo mutuo o finanziamento':
     'how much you could put towards a new mortgage or loan',
   'Quanto spendo in media al mese per categoria?': 'How much do I spend per month by category?',
@@ -1310,6 +1357,8 @@ I18N.en = {
   "Salvato · tolto il movimento collegato sull'altro conto":
     'Saved · the linked transaction on the other account was removed',
   'Salvato su entrambi i conti': 'Saved on both accounts',
+  Sanitaria: 'Medical',
+  'Sanitarie: {0} → detrazione stimata {1}': 'Medical: {0} → estimated deduction {1}',
   Sblocca: 'Unlock',
   'Sblocca con Face ID': 'Unlock with Face ID',
   'Sblocco con Face ID / impronta': 'Face ID / fingerprint unlock',
@@ -1335,6 +1384,7 @@ I18N.en = {
   'se con quei conti paghi delle spese, le uscite vere sono più alte: aggiungi il conto in EyeCash e importane i movimenti':
     'if you pay for things from those accounts, your real spending is higher: add the account to EyeCash and import its transactions',
   'Se perdi la password, i dati': 'If you lose the password, the data',
+  'Segna tutte': 'Mark all',
   'Sei già in equilibrio.': 'You are already balanced.',
   'Sei offline con modifiche non sincronizzate: esci quando torni online':
     'You are offline with unsynced changes: sign out when you are back online',
@@ -1365,6 +1415,7 @@ I18N.en = {
   Set: 'Sep',
   Settembre: 'September',
   Settimanale: 'Weekly',
+  sì: 'yes',
   Sì: 'Yes',
   'Si può fare, ma almeno un controllo è al limite: guarda i dettagli sotto.':
     'It can be done, but at least one check is borderline: see the details below.',
@@ -1392,6 +1443,7 @@ I18N.en = {
   "Solo con un modello AI locale (Ollama sul tuo server o in rete): invia la conversazione e i risultati dei calcoli sui tuoi dati, che restano in casa. Con un'AI esterna il server la rifiuta.":
     'Only with a local AI model (Ollama on your server or network): sends the conversation and the results of the calculations on your data, which stay at home. With an external AI the server refuses it.',
   'solo la domanda': 'only the question',
+  'Solo la posizione': 'Holding only',
   'Solo sintesi': 'Summary only',
   'solo su questo conto': 'only on this account',
   'sotto il 15% le spese sono regolari': 'under 15% spending is regular',
@@ -1403,7 +1455,9 @@ I18N.en = {
   'Spesa media al giorno': 'Average spending per day',
   'Spesa media mensile per categoria': 'Average monthly spending by category',
   'Spesa per giorno della settimana': 'Spending by day of the week',
+  'Spesa sanitaria': 'Medical expense',
   'Spesa sostenibile al 90%': '90% sustainable spending',
+  'Spesa veterinaria': 'Veterinary expense',
   'Spesa/anno': 'Spending/year',
   Spese: 'Spending',
   'Spese al mese': 'Spending per month',
@@ -1415,6 +1469,8 @@ I18N.en = {
   'Spese mensili dopo': 'Monthly spending afterwards',
   'Spese per categoria': 'Spending by category',
   'Spese più alte': 'Largest expenses',
+  'Spese sanitarie': 'Medical expenses',
+  'Spese veterinarie': 'Veterinary expenses',
   'Spese:': 'Spending:',
   'spesi su {0}': 'spent of {0}',
   Speso: 'Spent',
@@ -1425,6 +1481,7 @@ I18N.en = {
   Statistiche: 'Statistics',
   Stato: 'Status',
   'stessa borsa e valuta': 'same exchange and currency',
+  'stessa franchigia, calcolata a parte': 'same allowance, worked out separately',
   'Stile di vita': 'Lifestyle',
   Stima: 'Estimate',
   'stima {0}': '{0} estimate',
@@ -1434,6 +1491,8 @@ I18N.en = {
   'stima dalla zona e dai m², IMU e assicurazione':
     'estimate from the area and m², property tax and insurance',
   'Stima il valore con AI{0}': 'Estimate the value with AI{0}',
+  'Stima indicativa: detrazione piena fino a 120.000 € di reddito, pagamenti tracciabili (carta o bonifico). Molte spese sanitarie sono già nella precompilata: qui puoi controllarle. Per i casi particolari chiedi al CAF o al commercialista.':
+    'Rough estimate: full deduction up to €120,000 of income, traceable payments (card or bank transfer). Many medical expenses are already in the pre-filled return: here you can check them. For special cases ask a CAF or an accountant.',
   'Stima senza ricerca web: indicativa.': 'Estimate without web search: indicative.',
   'Stima valore dei beni': 'Asset value estimate',
   Stipendio: 'Salary',
@@ -1496,10 +1555,13 @@ I18N.en = {
   'Token di moneta elettronica in euro': 'Euro e-money tokens',
   'Token MCP': 'MCP token',
   'Token revocato: Claude non può più inserire': 'Token revoked: Claude can no longer add',
+  'Tolgo {0} da {1} (categoria Investimenti).': 'I take {0} from {1} (Investments category).',
   'Tolleranza (punti %)': 'Tolerance (% points)',
   'Tolleranza ±{0} punti': 'Tolerance ±{0} points',
   Totale: 'Total',
   'Totale delle spese': 'Total of the expenses',
+  'Totale sanitarie': 'Medical total',
+  'Totale veterinarie': 'Veterinary total',
   'tra {0} gg': 'in {0} days',
   'tra {0} gg ({1})': 'in {0} days ({1})',
   'Tra {0} mesi': 'In {0} months',
@@ -1584,12 +1646,15 @@ I18N.en = {
   'Vendi i titoli in eccesso e compra quelli sotto peso':
     'Sell the overweight holdings and buy the underweight ones',
   Vendita: 'Sell',
+  'Vendita registrata: {0} × {1} a {2}': 'Sale recorded: {0} × {1} at {2}',
   Venerdì: 'Friday',
   'Verifica non riuscita. Riprova o usa la password.': 'Verification failed. Try again or use the password.',
   'Verifica prezzo ·': 'Check price ·',
   'Versa su “': 'Pay into “',
   'Versato netto': 'Net invested',
   'Verso conti non seguiti in EyeCash ({0})': 'To accounts EyeCash does not follow ({0})',
+  Veterinaria: 'Veterinary',
+  'Veterinarie: {0} → detrazione stimata {1}': 'Veterinary: {0} → estimated deduction {1}',
   Viaggi: 'Travel',
   'Viaggio in Giappone': 'Trip to Japan',
   'Volatilità %': 'Volatility %',
@@ -1598,6 +1663,10 @@ I18N.en = {
   'Volte / mese': 'Times / month',
   'vs anno prima': 'vs year before',
   'vs media': 'vs average',
+  'Vuoi correggerlo così: {0}?': 'Correct it like this: {0}?',
+  'Vuoi eliminare questo movimento?': 'Delete this transaction?',
+  'Vuoi registrare questa vendita?': 'Record this sale?',
+  'Vuoi registrare questo acquisto?': 'Record this purchase?',
   'Vuoi registrare questo movimento?': 'Record this transaction?',
   'Zainetto fiscale': 'Loss carry-forward',
   'zainetto non utilizzabile': 'carry-forward not usable',
