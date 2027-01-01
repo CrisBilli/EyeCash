@@ -1,5 +1,9 @@
 # EyeCash · Novità
 
+## 1.5.8
+- **Giroconto verso un conto già importato:** se trasformi in giroconto una spesa scritta a mano (per esempio un bonifico a Revolut segnato come "Assicurazione auto") e scegli come conto di arrivo un conto di cui hai già importato l'estratto, l'app collega la ricarica che c'è già (stesso importo, date vicine) invece di crearne una seconda. Prima il saldo di arrivo risultava più alto e la spesa contava due volte.
+- **Categorie:** riconosciuti altri esercenti frequenti negli estratti (carburante e gomme, GetYourGuide, traghetti, rifugi e Gasthaus, TradingView, AliExpress e Alipay). Per applicarle ai movimenti già importati usa *Impostazioni → Ricategorizza i movimenti in "Altro"*.
+
 ## 1.5.7
 - **Revolut:** l'estratto CSV di Revolut (in italiano o in inglese) viene riconosciuto da solo. Entrano solo i movimenti completati in euro del conto principale, con la commissione compresa nell'importo e la data in cui l'operazione si è conclusa. Quelli in sospeso o annullati, le altre valute e i salvadanai vengono saltati, e l'anteprima dice quanti sono. Le ricariche diventano giroconti e si collegano da sole al trasferimento sul conto da cui partono, così la spesa conta una volta sola, su Revolut. I bonifici a te stesso sono giroconti, quelli ad amici no.
 - **L'Occhio cambia i dati, non solo li aggiunge:**

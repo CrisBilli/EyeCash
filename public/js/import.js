@@ -1001,7 +1001,14 @@ const RULES = [
     /findomestic|\bagos\b|compass|cofidis|santander consumer|younited|finanziament|rata prestito|prestito personale/,
     'Rate e finanziamenti'
   ],
-  [/autolavaggio|parchegg|carrozzeri|gommist|officina|revisione auto|telepass/, 'Trasporti'],
+  [
+    /autolavaggio|parchegg|carrozzeri|gommist|officina|revisione auto|telepass|petrol|\bfuel\b|tankstelle|tyre|pneumatic|reifen/,
+    'Trasporti'
+  ],
+  [/getyourguide|viator|traghett|ferr(y|ies)\b|flixbus|trainline/, 'Viaggi'],
+  [/gasthaus|gasthof|wirtshaus|h[uü]tte\b|huette|rifugio|\bbaita\b/, 'Ristoranti'],
+  [/tradingview/, 'Abbonamenti'],
+  [/alipay|aliexpress|\btemu\b|shein/, 'Shopping'],
   [
     /rent ?a ?car|autonoleggio|hertz|europcar|\bavis\b|\bsixt\b|booking\.com|airbnb|ryanair|easyjet|wizz/,
     'Viaggi'
