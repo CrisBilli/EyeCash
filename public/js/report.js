@@ -160,7 +160,7 @@ function repControls(P) {
       200
     )}
     <button class="btn pri" data-act="print">${svgI('print')}Stampa / Salva PDF</button>
-    <span class="hint">“Solo sintesi” toglie esercenti e singoli movimenti: utile da condividere con un consulente.</span></div>`;
+    <span class="hint">“Completo” aggiunge gli esercenti principali, le spese più alte e l'elenco di tutti i movimenti del periodo. “Solo sintesi” li toglie: utile da condividere con un consulente.</span></div>`;
 }
 
 function repSummary(D) {
@@ -215,10 +215,20 @@ function repWealth(D) {
         `<tr><td><span class="dot" style="background:${c}"></span>${l}</td><td class="r num">${eur0(v)}</td><td class="r num">${Math.round((Math.max(0, v) / total) * 100)}%</td></tr>`
     )
     .join('');
+  const sub = (a, v, note) =>
+    `<tr><td class="hint" style="padding-left:22px">${esc(a.name)}${note}</td><td class="r num hint">${eur(v)}</td><td></td></tr>`;
+  const accRows = S.accounts
+    .filter(a => !isCard(a))
+    .map(a => sub(a, accBal(a), ''))
+    .join('');
+  const cardRows = S.accounts
+    .filter(a => isCard(a) && accBal(a) < -0.005)
+    .map(a => sub(a, accBal(a), ' · da addebitare'))
+    .join('');
   return `<div class="card rep-sec"><h3>Composizione del patrimonio</h3>
     <div class="stackbar">${bar}</div>
-    <table class="tbl"><tbody>${rows}
-      <tr><td><span class="dot" style="background:var(--crit)"></span>Debiti (mutui, prestiti, carte)</td><td class="r num down">−${eur0(debts)}</td><td></td></tr>
+    <table class="tbl"><tbody>${rows.replace('</tr>', '</tr>' + accRows)}
+      <tr><td><span class="dot" style="background:var(--crit)"></span>Debiti (mutui, prestiti, carte)</td><td class="r num down">−${eur0(debts)}</td><td></td></tr>${cardRows}
     </tbody><tfoot><tr><td><b>Patrimonio netto</b></td><td class="r num"><b>${eur0(total - debts)}</b></td><td></td></tr></tfoot></table></div>`;
 }
 
@@ -264,6 +274,129 @@ function repCategories(P, D) {
     <tbody>${rows || '<tr><td colspan="5" class="hint">Nessuna spesa</td></tr>'}</tbody></table></div>`;
 }
 
+/** Income by category, and the salary month by month: average, number of payments, highest month. */
+function repIncome(P, D) {
+  const inc = D.tx.filter(x => x.amount > 0 && !isNeutral(x.cat));
+  if (!inc.length) return '';
+  const byCat = {};
+  for (const x of inc) byCat[x.cat] = (byCat[x.cat] || 0) + x.amount;
+  const n = Math.max(1, D.tot.filter(x => x.inc > 0 || x.out > 0).length);
+  const rows = Object.entries(byCat)
+    .sort((a, b) => b[1] - a[1])
+    .map(
+      ([c, v]) =>
+        `<tr><td>${catIc(c)} ${esc(c)}</td><td class="r num">${eur(v)}</td><td class="r num hide-m">${D.inc ? Math.round((v / D.inc) * 100) : 0}%</td><td class="r num">${eur0(v / n)}</td></tr>`
+    )
+    .join('');
+  const sal = inc.filter(x => x.cat === 'Stipendio');
+  let salary = '';
+  if (sal.length) {
+    const byM = {};
+    for (const x of sal) byM[ym(x.date)] = (byM[ym(x.date)] || 0) + x.amount;
+    const ms = Object.entries(byM).sort((a, b) => b[1] - a[1]);
+    const tot = sal.reduce((t, x) => t + x.amount, 0);
+    const vals = Object.values(byM).sort((a, b) => a - b);
+    const mid = vals[Math.floor(vals.length / 2)];
+    salary = `<div class="grid g4" style="margin-top:10px">
+      <div class="hcell"><div class="hhead"><span>Stipendio medio</span></div><div class="hval num">${eur0(tot / ms.length)}</div><div class="hint">al mese, su ${ms.length} ${ms.length === 1 ? 'mese' : 'mesi'} con stipendio</div></div>
+      <div class="hcell"><div class="hhead"><span>Mese tipico</span></div><div class="hval num">${eur0(mid)}</div><div class="hint">valore centrale: non risente di tredicesima e premi</div></div>
+      <div class="hcell"><div class="hhead"><span>Mese più alto</span></div><div class="hval num">${eur0(ms[0][1])}</div><div class="hint">${ymLabel(ms[0][0])}</div></div>
+      <div class="hcell"><div class="hhead"><span>Accrediti</span></div><div class="hval num">${sal.length}</div><div class="hint">stipendio, tredicesima e altri accrediti</div></div>
+    </div>`;
+  }
+  return `<div class="card rep-sec"><h3>Entrate</h3>
+    <table class="tbl"><thead><tr><th>Fonte</th><th class="r">Totale</th><th class="r hide-m">%</th><th class="r">Al mese</th></tr></thead><tbody>${rows}</tbody></table>${salary}</div>`;
+}
+
+/** Income from work (salary and freelance) year by year, over all the data: is it growing, and by how much. */
+function repWorkYears() {
+  const W = ['Stipendio', 'Freelance'];
+  const byY = {};
+  for (const t of S.tx)
+    if (t.amount > 0 && W.includes(t.cat)) {
+      const y = t.date.slice(0, 4),
+        o = (byY[y] = byY[y] || { tot: 0, months: new Set() });
+      o.tot += t.amount;
+      o.months.add(ym(t.date));
+    }
+  const years = Object.keys(byY).sort();
+  if (!years.length) return '';
+  const cur = today().slice(0, 4);
+  let prev = null;
+  const max = Math.max(...years.map(y => byY[y].tot / byY[y].months.size));
+  const rows = years
+    .map(y => {
+      const o = byY[y],
+        n = o.months.size,
+        avg = o.tot / n;
+      const d = prev ? (avg - prev) / prev : null;
+      prev = avg;
+      const part =
+        n < 12
+          ? `<div class="hint">${y === cur ? 'anno in corso' : 'anno parziale'}: ${n} ${n === 1 ? 'mese' : 'mesi'}</div>`
+          : '';
+      return `<tr><td>${y}${part}</td><td class="r num">${eur0(o.tot)}</td><td class="r num">${eur0(avg)}</td>
+        <td class="hide-m" style="width:30%"><div class="stackbar" style="margin:0"><i style="width:${(avg / max) * 100}%;background:var(--s-blue)"></i></div></td>
+        <td class="r num ${d == null ? '' : d >= 0 ? 'up' : 'down'}">${d == null ? '—' : (d >= 0 ? '+' : '') + String(Math.round(d * 1000) / 10).replace('.', DEC) + '%'}</td></tr>`;
+    })
+    .join('');
+  const f = byY[years[0]],
+    l = byY[years[years.length - 1]];
+  const all =
+    years.length > 1 ? (l.tot / l.months.size - f.tot / f.months.size) / (f.tot / f.months.size) : null;
+  return `<div class="card rep-sec"><h3>Entrate da lavoro negli anni</h3><div class="hint" style="margin-bottom:6px">Stipendio e lavoro autonomo, su tutti i dati. La variazione confronta la media al mese, così un anno incompleto non sembra un calo${all != null ? ` · dal ${years[0]} al ${years[years.length - 1]}: <b>${all >= 0 ? '+' : ''}${Math.round(all * 100)}%</b> al mese` : ''}.</div>
+    <table class="tbl"><thead><tr><th>Anno</th><th class="r">Totale</th><th class="r">Al mese</th><th class="hide-m"></th><th class="r">vs anno prima</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/** Money that moved but is not income or spending: investments, own accounts, accounts not followed. */
+function repExcluded(D) {
+  const tr = D.tx.filter(x => isNeutral(x.cat));
+  if (!tr.length) return '';
+  const sum = f => tr.filter(f).reduce((t, x) => t + x.amount, 0);
+  const card = x => S.accounts.some(a => a.id === x.accountId && isCard(a));
+  const invested = -sum(x => x.cat === 'Investimenti');
+  const own = tr
+    .filter(x => x.cat === 'Giroconti' && x.pair && x.amount > 0 && !card(x))
+    .reduce((t, x) => t + x.amount, 0);
+  const outside = tr.filter(x => x.cat === 'Giroconti' && !x.pair && x.amount < 0);
+  const inside = tr.filter(x => x.cat === 'Giroconti' && !x.pair && x.amount > 0);
+  const row = (l, v, hint) =>
+    v
+      ? `<tr><td>${l}${hint ? `<div class="hint">${hint}</div>` : ''}</td><td class="r num">${eur(v)}</td></tr>`
+      : '';
+  const out = -outside.reduce((t, x) => t + x.amount, 0),
+    inn = inside.reduce((t, x) => t + x.amount, 0);
+  return `<div class="card rep-sec"><h3>Esclusi da entrate e uscite</h3><div class="hint" style="margin-bottom:6px">Soldi che si sono spostati ma non sono né guadagnati né spesi.</div>
+    <table class="tbl"><tbody>
+    ${row('Investito (acquisti meno vendite)', invested)}
+    ${row('Tra i tuoi conti seguiti', own)}
+    ${row(`Verso conti non seguiti in EyeCash (${outside.length})`, out, out > (D.out || 0) * 0.1 ? 'se con quei conti paghi delle spese, le uscite vere sono più alte: aggiungi il conto in EyeCash e importane i movimenti' : '')}
+    ${row(`Da conti non seguiti (${inside.length})`, inn)}
+    </tbody></table></div>`;
+}
+
+/** Where the money went, by merchant or payee (full report only). */
+function repMerchants(D) {
+  const by = {};
+  for (const x of D.tx)
+    if (x.amount < 0 && !isNeutral(x.cat)) {
+      const k = (x.note || x.cat).trim();
+      const o = (by[k] = by[k] || { v: 0, n: 0, cat: x.cat });
+      o.v -= x.amount;
+      o.n++;
+    }
+  const top = Object.entries(by)
+    .sort((a, b) => b[1].v - a[1].v)
+    .slice(0, 10);
+  if (!top.length) return '';
+  return `<div class="card rep-sec"><h3>Dove spendi di più</h3><table class="tbl"><thead><tr><th>Esercente o beneficiario</th><th class="r hide-m">Volte</th><th class="r">Totale</th></tr></thead><tbody>${top
+    .map(
+      ([k, o]) =>
+        `<tr><td>${esc(k)}<div class="hint">${esc(o.cat)}</div></td><td class="r num hide-m">${o.n}</td><td class="r num">${eur(o.v)}</td></tr>`
+    )
+    .join('')}</tbody></table></div>`;
+}
+
 function repTopExpenses(D) {
   const top = D.tx
     .filter(x => x.amount < 0 && !isNeutral(x.cat))
@@ -296,10 +429,12 @@ function repInvestments(D) {
 }
 
 function repTransactions(D) {
+  // over more than one year the day and month alone would be ambiguous
+  const yrs = D.tx.length && D.tx[0].date.slice(0, 4) !== D.tx[D.tx.length - 1].date.slice(0, 4);
   const rows = D.tx
     .map(
       x =>
-        `<tr><td class="num">${x.date.slice(8)}/${x.date.slice(5, 7)}</td><td>${esc(x.note || '')}</td><td>${esc(x.cat)}</td><td class="hide-m">${esc(accName(x.accountId))}</td><td class="r num ${x.amount > 0 ? 'up' : ''}">${x.amount > 0 ? '+' : ''}${eur(x.amount)}</td></tr>`
+        `<tr><td class="num">${x.date.slice(8)}/${x.date.slice(5, 7)}${yrs ? '/' + x.date.slice(2, 4) : ''}</td><td>${esc(x.note || '')}</td><td>${esc(x.cat)}</td><td class="hide-m">${esc(accName(x.accountId))}</td><td class="r num ${x.amount > 0 ? 'up' : ''}">${x.amount > 0 ? '+' : ''}${eur(x.amount)}</td></tr>`
     )
     .join('');
   return `<div class="card rep-sec"><h3>Tutti i movimenti (${D.tx.length})</h3>
@@ -321,9 +456,12 @@ function vReport() {
     ${repHealth(D)}
     <div class="grid g2">${repWealth(D)}${repInvestments(D) || (full ? repTopExpenses(D) : '')}</div>
     ${repMonths(P, D)}
+    ${repIncome(P, D)}
+    ${repWorkYears()}
     ${repCategories(P, D)}
-    ${full && D.investments ? repTopExpenses(D) : ''}
-    ${full && P.mode === 'month' ? repTransactions(D) : ''}
+    ${repExcluded(D)}
+    ${full ? `<div class="grid g2">${repMerchants(D)}${D.investments ? repTopExpenses(D) : ''}</div>` : ''}
+    ${full ? repTransactions(D) : ''}
     <p class="hint rep-foot">Indicatori calcolati da EyeCash sui dati inseriti, come riferimento orientativo: non sono una consulenza finanziaria.</p>
   </div>`;
 }

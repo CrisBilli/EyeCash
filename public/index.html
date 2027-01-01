@@ -110,6 +110,9 @@ main{flex:1;min-width:0;padding:22px 28px 40px}
 /* toolbar */
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
 .inp{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;outline:none;min-width:0}
+/* native drop-down lists follow the theme (on a PC they were white with light text) */
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}@media print{:root[data-theme]{color-scheme:light}}
+select option,select optgroup{background-color:var(--panel,var(--card));color:var(--tx)}
 .inp:focus{border-color:var(--accent)}
 select.inp{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237c7c84' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
 /* tabs bar mobile */

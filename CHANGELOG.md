@@ -2,6 +2,13 @@
 
 ## 1.5.5
 - **Report stampato o salvato in PDF:** con il tema scuro i numeri grandi (entrate, uscite, patrimonio, indicatori) uscivano bianchi su fondo bianco e non si leggevano. Ora su carta sono scuri e nitidi.
+- **Report più completo:**
+  - nuova sezione **Entrate**: fonti, stipendio medio, mese tipico (non risente di tredicesima e premi), mese più alto;
+  - nuova sezione **Entrate da lavoro negli anni**: totale e media al mese per anno, con la variazione rispetto all'anno prima. Un anno incompleto non sembra un calo;
+  - **Composizione del patrimonio** con il saldo di ogni conto, e la carta sotto i debiti;
+  - nuova sezione **Esclusi da entrate e uscite**: investito, spostato tra i tuoi conti e mandato a conti che EyeCash non segue, con un avviso se quella cifra è grande rispetto alle spese;
+  - **Completo** adesso aggiunge gli esercenti principali e l'elenco di tutti i movimenti anche per l'anno e per gli ultimi 12 mesi; **Solo sintesi** li toglie.
+- **Menu a tendina sul computer:** con il tema scuro l'elenco delle opzioni era bianco e si leggeva male. Ora segue il tema.
 
 ## 1.5.4
 - **Giroconti tra i tuoi conti, collegati.** Un trasferimento ora ha un conto di partenza e uno di arrivo. Se segui tutti e due i conti in EyeCash, l'app crea il movimento anche sull'altro conto e li tiene collegati: se cambi importo o data si aggiorna anche l'altro, se lo elimini spariscono tutti e due. Così il saldo di entrambi i conti torna giusto. Per un conto che non segui (per esempio una carta prepagata) scegli "Fuori da EyeCash".
