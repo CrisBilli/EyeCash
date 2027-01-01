@@ -281,7 +281,8 @@ async function pull(force) {
   }
   BASE = JSON.stringify(S);
   normState();
-  if (processRecurring()) save();
+  const linked = EN.linkTransfers(S.tx);
+  if (processRecurring() || linked) save();
   render();
 }
 function normState() {

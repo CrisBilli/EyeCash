@@ -735,3 +735,44 @@ function heatmap(weeks = 18) {
   const leg = `<div class="legend" style="justify-content:flex-end;margin-top:8px;gap:5px;align-items:center"><span style="margin-right:4px">Meno</span>${OP.map((o, i) => `<i style="width:11px;height:11px;border-radius:3px;background:${i ? 'var(--s-orange)' : 'var(--card2)'};${i ? 'opacity:' + o : 'border:1px solid var(--line)'}"></i>`).join('')}<span style="margin-left:4px">Di più</span></div>`;
   return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="${Math.round(W * 1.15)}" height="${Math.round(H * 1.15)}" style="display:block;max-width:100%;height:auto">${g}</svg></div>${leg}`;
 }
+
+/* ---------- charts that stretch to the card width ----------
+ * Charts are drawn in a fixed coordinate space and stretched to the width of their card
+ * (preserveAspectRatio="none"), so on a wide screen their labels came out stretched too.
+ * Each label is squeezed back by the same factor around its anchor point, so it keeps its
+ * real size at any width. Runs whenever a chart appears and when the window is resized. */
+function unstretchSvg(root) {
+  for (const svg of (root || document).querySelectorAll('svg[preserveAspectRatio="none"]')) {
+    const vb = svg.viewBox && svg.viewBox.baseVal,
+      w = svg.getBoundingClientRect().width;
+    if (!vb || !vb.width || !w) continue;
+    const k = vb.width / w;
+    for (const el of svg.querySelectorAll('text')) {
+      const x = +el.getAttribute('x') || 0,
+        y = +el.getAttribute('y') || 0;
+      if (Math.abs(k - 1) < 0.01) el.removeAttribute('transform');
+      else
+        el.setAttribute('transform', `translate(${x} ${y}) scale(${k.toFixed(4)} 1) translate(${-x} ${-y})`);
+    }
+  }
+}
+{
+  let queued = false;
+  const run = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      unstretchSvg();
+    });
+  };
+  new MutationObserver(ms => {
+    if (
+      ms.some(m =>
+        [...m.addedNodes].some(n => n.nodeType === 1 && (n.nodeName === 'svg' || n.querySelector?.('svg')))
+      )
+    )
+      run();
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', run);
+}

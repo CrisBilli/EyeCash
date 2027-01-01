@@ -20,7 +20,7 @@ function openForm(title, fields, onSave, onDel, extra = '') {
       if (f.type === 'catgrid')
         return `<div class="cgrid" data-cg="${f.k}" data-kind="${f.kind || 'out'}">${f.groups.map(([g, cs]) => cs.map(c => `<button type="button" data-k="${g}" data-c="${esc(c)}" class="${c === f.v ? 'on' : ''}">${catAv(c).replace('class="av cico"', 'class="cico"')}<span>${esc(c)}</span></button>`).join('')).join('')}</div><input type="hidden" name="${f.k}" value="${esc(f.v)}">`;
       if (f.type === 'select')
-        return `<div class="fld"><label>${f.label}</label><select class="inp" name="${f.k}">${f.options
+        return `<div class="fld ${f.cls || ''}"><label>${f.label}</label><select class="inp" name="${f.k}">${f.options
           .map(o => {
             const [val, l] = Array.isArray(o) ? o : [o, o];
             return `<option value="${esc(val)}" ${val === f.v ? 'selected' : ''}>${esc(l)}</option>`;
@@ -70,7 +70,70 @@ const num = v => {
 };
 const accOpts = () => S.accounts.map(a => [a.id, a.name]);
 
-/** New/edit transaction form (amount, category grid, account, date). */
+/** The other movement of a transfer, if it is linked to one. */
+const txPeer = t => (t && t.pair ? S.tx.find(x => x.id === t.pair) : null);
+/** Detaches the other movement of a transfer: a movement read from a bank statement stays
+ *  (it is real), one created by EyeCash for the other account goes away. */
+function dropPeer(t) {
+  const p = txPeer(t);
+  delete t.pair;
+  if (!p) return false;
+  if (p.src === 'imp') {
+    delete p.pair;
+    return false;
+  }
+  S.tx = S.tx.filter(x => x.id !== p.id);
+  return true;
+}
+/** Records a transfer from one account to another ('' = an account EyeCash does not follow),
+ *  reusing the existing movements of `t` (and its linked one) where it can. */
+function saveTransfer(t, isNew, d, a, cat) {
+  const from = d.from || '',
+    to = d.to || '';
+  if (!from && !to) {
+    toast('Scegli almeno uno dei due conti');
+    return false;
+  }
+  if (from === to) {
+    toast('I due conti devono essere diversi');
+    return false;
+  }
+  const base = { note: d.note.trim() || 'Giroconto', cat, date: d.date || today() };
+  const cur = isNew ? [] : [S.tx.find(x => x.id === t.id), txPeer(t)].filter(Boolean);
+  const legs = EN.transferLegs(from, to, a);
+  const used = [];
+  for (const l of legs) {
+    let x =
+      cur.find(c => !used.includes(c) && c.accountId === l.accountId) ||
+      cur.find(c => !used.includes(c) && !legs.some(L => L.accountId === c.accountId));
+    if (x) Object.assign(x, base, l);
+    else S.tx.push((x = { id: uid(), ...base, ...l }));
+    delete x.ext;
+    delete x.pair;
+    used.push(x);
+  }
+  for (const c of cur) {
+    if (used.includes(c)) continue;
+    if (c.src === 'imp')
+      delete c.pair; // a movement read from the bank stays
+    else S.tx = S.tx.filter(x => x.id !== c.id);
+  }
+  if (used.length === 2) {
+    used[0].pair = used[1].id;
+    used[1].pair = used[0].id;
+  } else used[0].ext = true;
+  return true;
+}
+/** Shown under an account name: where a transfer comes from or goes to. */
+function transferLabel(t) {
+  const p = txPeer(t);
+  const here = accName(t.accountId);
+  if (!p && !t.ext) return '';
+  const there = p ? accName(p.accountId) : 'fuori da EyeCash';
+  return t.amount < 0 ? `${here} → ${there}` : `${there} → ${here}`;
+}
+
+/** New/edit transaction form (amount, category grid, account, date; for a transfer, from and to). */
 function txForm(t, pre) {
   const isNew = !t;
   t =
@@ -80,6 +143,11 @@ function txForm(t, pre) {
       pre || {}
     );
   const kind = isNeutral(t.cat) ? 'tr' : t.amount > 0 ? 'in' : 'out';
+  const peer = txPeer(t),
+    other = peer ? peer.accountId : '';
+  const from = isNew || t.amount < 0 ? t.accountId : other,
+    to = isNew ? '' : t.amount < 0 ? other : t.accountId;
+  const sides = [...accOpts(), ['', 'Fuori da EyeCash (non seguito)']];
   openForm(
     isNew ? 'Nuovo movimento' : 'Modifica movimento',
     [
@@ -106,7 +174,9 @@ function txForm(t, pre) {
         ]
       },
       { k: 'note', label: 'Descrizione', v: t.note, ph: 'es. Esselunga' },
-      { k: 'accountId', label: 'Conto', type: 'select', v: t.accountId, options: accOpts() },
+      { k: 'accountId', label: 'Conto', type: 'select', v: t.accountId, options: accOpts(), cls: 'not-tr' },
+      { k: 'from', label: 'Da conto', type: 'select', v: from, options: sides, cls: 'only-tr' },
+      { k: 'to', label: 'A conto', type: 'select', v: to, options: sides, cls: 'only-tr' },
       { k: 'date', label: 'Data', type: 'date', v: t.date }
     ],
     d => {
@@ -121,6 +191,12 @@ function txForm(t, pre) {
       if (d.kind !== 'tr' && isNeutral(cat)) cat = d.kind === 'in' ? 'Altre entrate' : 'Altro';
       if (d.kind === 'in' && !IN_CATS.includes(cat)) cat = 'Altre entrate';
       if (d.kind === 'out' && !OUT_CATS.includes(cat)) cat = 'Altro';
+      if (d.kind === 'tr') {
+        if (!saveTransfer(t, isNew, d, a, cat)) return;
+        save();
+        render();
+        return toast(d.from && d.to ? 'Salvato su entrambi i conti' : 'Salvato');
+      }
       const o = {
         amount: d.kind === 'in' ? a : -a,
         note: d.note.trim(),
@@ -128,14 +204,15 @@ function txForm(t, pre) {
         accountId: d.accountId,
         date: d.date || today()
       };
-      let learned = 0;
+      let learned = 0,
+        dropped = false;
       if (isNew) S.tx.push({ id: uid(), ...o });
       else {
+        const cur = S.tx.find(x => x.id === t.id);
         const prevCat = t.cat;
-        Object.assign(
-          S.tx.find(x => x.id === t.id),
-          o
-        );
+        dropped = dropPeer(cur);
+        delete cur.ext;
+        Object.assign(cur, o);
         const k = normKey(o.note);
         if (k && prevCat !== o.cat) {
           S.rules = S.rules || {};
@@ -150,15 +227,22 @@ function txForm(t, pre) {
       }
       save();
       render();
-      toast(learned ? `Salvato · regola imparata, ${learned} movimenti simili aggiornati` : 'Salvato');
+      toast(
+        learned
+          ? `Salvato · regola imparata, ${learned} movimenti simili aggiornati`
+          : dropped
+            ? "Salvato · tolto il movimento collegato sull'altro conto"
+            : 'Salvato'
+      );
     },
     isNew
       ? null
       : () => {
+          const both = dropPeer(S.tx.find(x => x.id === t.id) || t);
           S.tx = S.tx.filter(x => x.id !== t.id);
           save();
           render();
-          toast('Eliminato');
+          toast(both ? 'Eliminato su entrambi i conti' : 'Eliminato');
         }
   );
 }

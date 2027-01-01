@@ -16,8 +16,8 @@ rows = [  # data, importo, descrizione breve, descrizione completa
     (dt.date(y - 1, 9, 1), 540.0, 'Compravendita Titoli', 'Compravendita Titoli VAN LIFE 60 EUR-AC Qta/Val.nom. 5,000000'),
     (dt.date(y - 1, 4, 10), -4925.0, 'Compravendita Titoli', 'Compravendita Titoli BTP FINTO 2035 Qta/Val.nom. 5.000,000000'),
     (dt.date(y - 1, 6, 5), -29.0, 'Pagamento Visa Debit', 'PIZZERIA DA GINO'),
-    (dt.date(y, 1, 9), -38.0, 'Pagamento Visa Debit', 'PIZZERIA DA GINO'),
-    (dt.date(y, 1, 12), -84.3, 'Pagamento Visa Debit', 'ESSELUNGA MILANO'),
+    (t - dt.timedelta(days=3), -38.0, 'Pagamento Visa Debit', 'PIZZERIA DA GINO'),  # recent: the quick questions look at this year or the last 12 months
+    (t - dt.timedelta(days=2), -84.3, 'Pagamento Visa Debit', 'ESSELUNGA MILANO'),
 ]
 wb = openpyxl.Workbook(); ws = wb.active
 for line in ['Conto Corrente: 0000001', 'Intestazione Conto Corrente: ROSSI MARIO', None, 'Risultati Ricerca', None]: ws.append([line])

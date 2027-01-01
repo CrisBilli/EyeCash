@@ -14,7 +14,7 @@ function statusChip(used, limit) {
 }
 function txRow(t) {
   const pos = t.amount > 0 && !isNeutral(t.cat);
-  return `<div class="row" data-act="edit-tx" data-id="${t.id}">${catAv(t.cat)}<div class="main"><div class="t1">${esc(t.note || t.cat)}</div><div class="t2">${esc(t.cat)} · ${esc(accName(t.accountId))}${t.recId ? ' · <span style="color:#8fb0ff">auto</span>' : ''}${t.src === 'claude' ? ' · <span style="color:#c4b5fd">da Claude</span>' : ''}</div></div><div class="amt num ${pos ? 'up' : isNeutral(t.cat) ? '' : 'down'}" ${isNeutral(t.cat) ? 'style="color:var(--mut)"' : ''}>${pos ? '+' : ''}${eur(t.amount)}</div></div>`;
+  return `<div class="row" data-act="edit-tx" data-id="${t.id}">${catAv(t.cat)}<div class="main"><div class="t1">${esc(t.note || t.cat)}</div><div class="t2">${esc(t.cat)} · ${esc(transferLabel(t) || accName(t.accountId))}${t.cat === 'Giroconti' && !t.pair && !t.ext ? ' · <span style="color:var(--warn)">solo su questo conto</span>' : ''}${t.recId ? ' · <span style="color:#8fb0ff">auto</span>' : ''}${t.src === 'claude' ? ' · <span style="color:#c4b5fd">da Claude</span>' : ''}</div></div><div class="amt num ${pos ? 'up' : isNeutral(t.cat) ? '' : 'down'}" ${isNeutral(t.cat) ? 'style="color:var(--mut)"' : ''}>${pos ? '+' : ''}${eur(t.amount)}</div></div>`;
 }
 
 const mLow = k => (LANG === 'it' ? ymLabel(k).toLowerCase() : ymLabel(k));
