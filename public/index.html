@@ -582,6 +582,8 @@ body.orb-listen #micbtn{color:#FB7185;border-color:rgba(251,113,133,.5)}
   .occ-in{left:12px;right:12px;bottom:calc(96px + var(--safe-b))}
 }
 @media print{body:before{display:none}.card{background:#fff;box-shadow:none}.orbnav{display:none}}
+/* on paper the dark theme's white-to-grey gradient numbers would vanish: plain dark text instead */
+@media print{.hero .val,.kpi .val,.hval,.bh-top .big,.ringmid .big{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:currentColor}.hero .val:not(.up):not(.down),.kpi .val:not(.up):not(.down),.hval,.bh-top .big:not(.down),.ringmid .big{color:var(--tx)!important}}
 </style>
 </head>
 <body>

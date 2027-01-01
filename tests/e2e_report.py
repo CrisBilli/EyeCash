@@ -38,7 +38,16 @@ with sync_playwright() as p:
     merchants = pg.evaluate("[...new Set(S.tx.map(t=>t.note).filter(n=>n&&!/^(Stipendio)$/.test(n)))]")
     leaked = [m for m in merchants if m in v]
     check('"Solo sintesi": nessun esercente né movimento nel report', 'Tutti i movimenti' not in v and not leaked, leaked[:3])
-    pg.emulate_media(media='print'); pdf = pg.pdf(format='A4'); pg.emulate_media(media='screen')
+    pg.emulate_media(media='print')
+    # on paper every big number must be dark, readable text (the dark theme draws them as a white gradient)
+    ink = pg.evaluate("""[...document.querySelectorAll('.report .kpi .val:not(.up):not(.down), .report .hval')].map(e=>{const c=getComputedStyle(e);
+      return [c.color, c.webkitTextFillColor, c.backgroundClip || c.webkitBackgroundClip]})""")
+    def dark(rgb):
+        import re
+        n = [int(x) for x in re.findall(r'\d+', rgb)[:3]]
+        return len(n) == 3 and sum(n) < 200 and 'rgba(0, 0, 0, 0)' not in rgb
+    check('Stampa: numeri scuri e leggibili su carta bianca', ink and all(dark(c) and dark(f) and b != 'text' for c, f, b in ink), ink[:3])
+    pdf = pg.pdf(format='A4'); pg.emulate_media(media='screen')
     check('Stampa / PDF generato', len(pdf) > 20000, len(pdf))
     pg.set_viewport_size({'width': 390, 'height': 844})  # iPhone width, same session
     for mode in ['month', '12m', 'year']:

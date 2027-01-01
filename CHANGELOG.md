@@ -1,5 +1,8 @@
 # EyeCash · Novità
 
+## 1.5.5
+- **Report stampato o salvato in PDF:** con il tema scuro i numeri grandi (entrate, uscite, patrimonio, indicatori) uscivano bianchi su fondo bianco e non si leggevano. Ora su carta sono scuri e nitidi.
+
 ## 1.5.4
 - **Giroconti tra i tuoi conti, collegati.** Un trasferimento ora ha un conto di partenza e uno di arrivo. Se segui tutti e due i conti in EyeCash, l'app crea il movimento anche sull'altro conto e li tiene collegati: se cambi importo o data si aggiorna anche l'altro, se lo elimini spariscono tutti e due. Così il saldo di entrambi i conti torna giusto. Per un conto che non segui (per esempio una carta prepagata) scegli "Fuori da EyeCash".
 - I giroconti che hai già, uno su ciascun conto, vengono collegati da soli (stesso importo con segno opposto, date vicine). Nella lista movimenti vedi per esempio "Conto corrente → Conto deposito"; un giroconto presente su un conto solo è segnato con "solo su questo conto".
