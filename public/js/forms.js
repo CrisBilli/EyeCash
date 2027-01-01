@@ -87,7 +87,9 @@ function dropPeer(t) {
 }
 /** Records a transfer from one account to another ('' = an account EyeCash does not follow),
  *  reusing the existing movements of `t` (and its linked one) where it can. */
+let linkedExisting = ''; // account of a leg that was already there and got linked
 function saveTransfer(t, isNew, d, a, cat) {
+  linkedExisting = '';
   const from = d.from || '',
     to = d.to || '';
   if (!from && !to) {
@@ -102,12 +104,29 @@ function saveTransfer(t, isNew, d, a, cat) {
   const cur = isNew ? [] : [S.tx.find(x => x.id === t.id), txPeer(t)].filter(Boolean);
   const legs = EN.transferLegs(from, to, a);
   const used = [];
+  // the other side may already be there, e.g. a top-up read from that account's statement:
+  // link it instead of adding a second one (same amount, opposite sign, a few days apart)
+  const near = x => Math.abs(Date.parse(x.date) - Date.parse(base.date)) <= 4 * 864e5;
+  const existing = l =>
+    S.tx.find(
+      x =>
+        !cur.includes(x) &&
+        !used.includes(x) &&
+        x.accountId === l.accountId &&
+        isNeutral(x.cat) &&
+        !x.pair &&
+        Math.round(x.amount * 100) === Math.round(l.amount * 100) &&
+        near(x)
+    );
   for (const l of legs) {
     let x =
       cur.find(c => !used.includes(c) && c.accountId === l.accountId) ||
       cur.find(c => !used.includes(c) && !legs.some(L => L.accountId === c.accountId));
     if (x) Object.assign(x, base, l);
-    else S.tx.push((x = { id: uid(), ...base, ...l }));
+    else if ((x = existing(l))) {
+      x.cat = cat; // keeps its own date and description
+      linkedExisting = x.accountId;
+    } else S.tx.push((x = { id: uid(), ...base, ...l }));
     delete x.ext;
     delete x.pair;
     used.push(x);
@@ -207,7 +226,13 @@ function txForm(t, pre) {
         if (!saveTransfer(t, isNew, d, a, cat)) return;
         save();
         render();
-        return toast(d.from && d.to ? 'Salvato su entrambi i conti' : 'Salvato');
+        return toast(
+          linkedExisting
+            ? `Collegato al movimento che c’era già su ${accName(linkedExisting)}`
+            : d.from && d.to
+              ? 'Salvato su entrambi i conti'
+              : 'Salvato'
+        );
       }
       const o = {
         amount: d.kind === 'in' ? a : -a,

@@ -139,10 +139,23 @@ with sync_playwright() as p:
       return r.items.map(i=>[i.date,i.amount,i.cat,i.vd||null])})()""")
     own = S(pg, "(()=>{S.ownerNames=['ROSSI MARIO'];return [autoCat('To Mario Rossi',-400),autoCat('Transfer to Luca Bianchi',-20),autoCat('Payment from ROSSI MARIO',50)]})()")
     check('Revolut: bonifico verso sé stessi = giroconto, verso un amico no', own[0] == 'Giroconti' and own[1] != 'Giroconti' and own[2] == 'Giroconti', own)
+    cats = S(pg, "['De Ca Petrol','Adtyreseu','Getyourguide','Traghettiline','Gasthaus Schlern','Schafstallhuette','Tradingview','Alipay','Bar Sport'].map(n=>autoCat(n,-10))")
+    check('Esercenti frequenti negli estratti Revolut categorizzati', cats == ['Trasporti', 'Trasporti', 'Viaggi', 'Viaggi', 'Ristoranti', 'Ristoranti', 'Abbonamenti', 'Shopping', 'Ristoranti'], cats)
     check('Revolut in italiano: "Valuta" è la moneta, non la data valuta', rvit == [['2026-11-21', 300, 'Giroconti', None]], rvit)
     S(pg, """(()=>{S.accounts=[{id:'fin',name:'Conto corrente',type:'Conto',balance0:0},{id:'rev',name:'Revolut',type:'Conto',balance0:0}];
       S.tx=[{id:'f1',date:'2026-11-21',amount:-300,cat:'Giroconti',accountId:'fin',note:'Bonifico · recharge',src:'imp'},{id:'r1',date:'2026-11-21',amount:300,cat:'Giroconti',accountId:'rev',note:'Top-Up',src:'imp'}]})()""")
     check('Revolut: la ricarica si collega al bonifico dal conto', S(pg, "EN.linkTransfers(S.tx)") == 1 and S(pg, "S.tx[0].pair") == 'r1')
+    # a manual expense on the current account that was really a top-up: making it a transfer
+    # links the top-up already read from the Revolut statement, it does not add a second one
+    S(pg, """(()=>{S.tx.push({id:'f2',date:'2026-06-10',amount:-1200,cat:'Trasporti',accountId:'fin',note:'Assicurazione auto'},
+      {id:'r2',date:'2026-06-11',amount:1200,cat:'Giroconti',accountId:'rev',note:'Top-Up',src:'imp'});save();go('movimenti')})()"""); settle(pg, 400)
+    pg.evaluate("txForm(S.tx.find(t=>t.id==='f2'))"); pg.wait_for_timeout(300)
+    pg.click('#frm .seg[data-seg=kind] button[data-val=tr]')
+    pg.select_option('#frm select[name=from]', 'fin'); pg.select_option('#frm select[name=to]', 'rev')
+    pg.click('#frm button[type=submit]'); settle(pg, 400)
+    st = S(pg, "(()=>({n:S.tx.filter(t=>t.accountId==='rev'&&t.amount===1200).length,f2:S.tx.find(t=>t.id==='f2'),r2:S.tx.find(t=>t.id==='r2'),bal:accBal(S.accounts[1])}))()")
+    check('giroconto verso un conto con la ricarica già importata: nessun doppione', st['n'] == 1 and st['f2']['pair'] == 'r2' and st['r2']['pair'] == 'f2' and st['f2']['cat'] == 'Giroconti', st)
+    check('giroconto collegato: la ricarica importata tiene data e descrizione', st['r2']['date'] == '2026-06-11' and st['r2']['note'] == 'Top-Up')
 
     # ---- chart labels keep their size on a wide screen ----
     S(pg, """(()=>{const m=lastMonths(13);S.tx=m.map((k,i)=>({id:'s'+i,date:k+'-05',amount:-(100+i*20),cat:'Spesa',accountId:'fin',note:'Coop'}));save()})()""")

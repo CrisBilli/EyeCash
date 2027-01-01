@@ -413,6 +413,7 @@ I18N.en = {
   'Collega quotazione': 'Link a price',
   'Collega quotazione automatica': 'Link an automatic price',
   'Collegato a un bene (facoltativo)': 'Linked to an asset (optional)',
+  'Collegato al movimento che c’era già su {0}': 'Linked to the transaction already on {0}',
   'Come è diviso il mio portafoglio?': 'How is my portfolio split?',
   'Come è stato calcolato': 'How it was calculated',
   'come nuovo, buone…': 'as new, good…',
