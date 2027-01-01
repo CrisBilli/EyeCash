@@ -68,7 +68,7 @@ EyeCash fa il contrario:
   - rendimento annuo (XIRR);
   - plusvalenze realizzate anno per anno.
 - **Simulatore FIRE:** simulazione Monte Carlo dell'indipendenza finanziaria, con scenari di stress. Gira tutta sul dispositivo.
-- **L'Occhio** (il logo al centro della barra) è un unico posto per parlare con i tuoi dati. Puoi chiedere cifre, chiedere un parere, simulare un acquisto o raccontare una spesa da registrare (*"ho speso 12 € al bar"*, poi confermi con un tocco). Sbatte le palpebre quando c'è qualcosa di nuovo da leggere. Come risponde dipende dall'AI:
+- **L'Occhio** (il logo al centro della barra) è un unico posto per parlare con i tuoi dati. Puoi chiedere cifre, chiedere un parere, simulare un acquisto o raccontare una spesa da registrare (*"ho speso 12 € al bar"*, poi confermi con un tocco). Può anche correggere o cancellare un movimento (*"cancella la spesa del sushi del 19"*) e registrare un acquisto di titoli (*"ho comprato 3 quote di VWCE a 120 €"*), chiedendo sempre conferma. Si apre anche da un link, così un Comando Rapido dell'iPhone o Siri possono mandargli una frase. Sbatte le palpebre quando c'è qualcosa di nuovo da leggere. Come risponde dipende dall'AI:
   - **AI locale** (Ollama in casa): un vero agente. Il modello usa strumenti che girano sul tuo dispositivo (spese per categoria, ricerca nei movimenti, simulazione della liquidità, portafoglio…) e ne legge i risultati. Nulla esce di casa.
   - **AI esterna** (Claude, OpenAI…): alla cieca. Esce solo la domanda; l'AI risponde con una ricetta e il telefono calcola ogni numero.
   - **Senza AI o offline:** domande rapide, cifre semplici (*"quanto ho speso in ristoranti negli ultimi 6 mesi?"*), simulazioni d'acquisto e spese vengono capite sul dispositivo.
@@ -92,6 +92,8 @@ EyeCash fa il contrario:
   - debiti sul patrimonio, rendimento e costi degli investimenti.
 
   La modalità *solo sintesi* toglie esercenti e singoli movimenti, per condividerlo.
+
+  Il report annuale ha anche un **aiuto per il 730**: le spese sanitarie e veterinarie che segni come detraibili, con la franchigia, la detrazione stimata al 19% e l'esportazione in CSV.
 
 **Privacy e comodità**
 - Cifratura end-to-end, password mai inviata al server, backup giornalieri cifrati, e backup cifrati che puoi scaricare dall'app.
@@ -167,6 +169,8 @@ EyeCash è stata provata con gli export di **Fineco**:
 - movimenti del conto e delle carte (Excel);
 - *Portafoglio di sintesi* (.xls);
 - *Movimenti Dossier Titoli* (Excel).
+
+Viene riconosciuto anche l'estratto CSV di **Revolut**: le ricariche si collegano da sole al trasferimento sul conto da cui partono.
 
 Le altre banche funzionano con l'importazione generica, che riconosce i nomi di colonna più comuni (data, descrizione, importo oppure addebiti/accrediti, in italiano o in inglese). Se un formato non viene riconosciuto, l'AI facoltativa lo impara una volta guardando poche righe con gli importi mascherati, e il formato viene ricordato. Dettagli in [docs/IMPORT.md](docs/IMPORT.md).
 

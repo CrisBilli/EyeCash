@@ -67,7 +67,9 @@ function addTradesFrom(items) {
       qty: it.trade.qty,
       amount: r2(Math.abs(it.amount))
     };
-    const tw = S.trades.find(t => t.src === 'dossier' && !twin.has(t.id) && sameTrade(t, cand));
+    const tw = S.trades.find(
+      t => (t.src === 'dossier' || t.src === 'manual') && !twin.has(t.id) && sameTrade(t, cand)
+    );
     if (tw) {
       twin.add(tw.id);
       continue;

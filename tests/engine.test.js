@@ -943,3 +943,20 @@ test('giroconti: linkTransfers sceglie la data più vicina e pulisce i collegame
   assert.equal(tx[1].pair, undefined);
   assert.equal(tx[3].pair, undefined);
 });
+
+test('730: franchigia, 19% e tetto veterinario', () => {
+  const tx = [
+    { amount: -920, ded: 'san' },
+    { amount: -50, ded: 'san' },
+    { amount: -700, ded: 'vet' },
+    { amount: -30 },
+    { amount: 20, ded: 'san' }
+  ];
+  const r = E.tax730(tx);
+  assert.equal(r.san, 970);
+  assert.equal(r.sanDed, Math.round((970 - 129.11) * 0.19 * 100) / 100);
+  assert.equal(r.vet, 700);
+  assert.equal(r.vetBase, 550);
+  assert.equal(r.vetDed, 79.97);
+  assert.equal(E.tax730([{ amount: -100, ded: 'san' }]).sanDed, 0);
+});

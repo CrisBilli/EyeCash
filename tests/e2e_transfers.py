@@ -121,6 +121,29 @@ with sync_playwright() as p:
     check('carta: un rimborso non si aggancia a una spesa a mano', m[1] is None, m)
     check('conto: la spesa a mano sullo stesso conto resta riconosciuta', m[2] == ['man2', False], m)
 
+    # ---- Revolut statement: completed EUR rows of the main balance, fee included, top-ups are transfers ----
+    rv = S(pg, """(()=>{const H=['Type','Product','Started Date','Completed Date','Description','Amount','Fee','Currency','State','Balance'];
+      const r=importRows([H,
+        ['TOPUP','Current','2026-11-21 09:00:00','2026-11-21 09:00:05','Top-Up by *0001','300.00','0.00','EUR','COMPLETED','300.00'],
+        ['CARD_PAYMENT','Current','2026-11-22 20:10:00','2026-11-23 08:00:00','Pizzeria Da Gino','-12.50','0.00','EUR','COMPLETED','287.50'],
+        ['TRANSFER','Current','2026-11-24 10:00:00','2026-11-24 10:00:00','To Mario Rossi','-100.00','0.50','EUR','COMPLETED','187.00'],
+        ['CARD_PAYMENT','Current','2026-11-25 10:00:00','','Amazon','-40.00','0.00','EUR','REVERTED','187.00'],
+        ['CARD_PAYMENT','Current','2026-11-26 10:00:00','2026-11-26 10:00:00','Shop NYC','-20.00','0.00','USD','COMPLETED','80.00'],
+        ['TRANSFER','Savings','2026-11-27 10:00:00','2026-11-27 10:00:00','To pocket EUR Vacanze','50.00','0.00','EUR','COMPLETED','50.00']]);
+      return {items:r.items.map(i=>[i.date,i.amount,i.cat]),skipped:r.skipped,revolut:r.revolut}})()""")
+    check('Revolut: riconosciuto, righe non completate o in altra valuta saltate', rv['revolut'] and rv['skipped'] == 3, rv)
+    check('Revolut: ricarica = giroconto, data di completamento, commissione compresa',
+          rv['items'][:3] == [['2026-11-21', 300, 'Giroconti'], ['2026-11-23', -12.5, rv['items'][1][2]], ['2026-11-24', -100.5, rv['items'][2][2]]], rv['items'])
+    rvit = S(pg, """(()=>{const H=['Tipo','Prodotto','Data di inizio','Data di completamento','Descrizione','Importo','Costo','Valuta','Stato','Saldo'];
+      const r=importRows([H,['Ricarica','Corrente','2026-11-21 09:00:00','2026-11-21 09:00:05','Ricarica da *0001','300.00','0.00','EUR','COMPLETATO','300.00']]);
+      return r.items.map(i=>[i.date,i.amount,i.cat,i.vd||null])})()""")
+    own = S(pg, "(()=>{S.ownerNames=['ROSSI MARIO'];return [autoCat('To Mario Rossi',-400),autoCat('Transfer to Luca Bianchi',-20),autoCat('Payment from ROSSI MARIO',50)]})()")
+    check('Revolut: bonifico verso sé stessi = giroconto, verso un amico no', own[0] == 'Giroconti' and own[1] != 'Giroconti' and own[2] == 'Giroconti', own)
+    check('Revolut in italiano: "Valuta" è la moneta, non la data valuta', rvit == [['2026-11-21', 300, 'Giroconti', None]], rvit)
+    S(pg, """(()=>{S.accounts=[{id:'fin',name:'Conto corrente',type:'Conto',balance0:0},{id:'rev',name:'Revolut',type:'Conto',balance0:0}];
+      S.tx=[{id:'f1',date:'2026-11-21',amount:-300,cat:'Giroconti',accountId:'fin',note:'Bonifico · recharge',src:'imp'},{id:'r1',date:'2026-11-21',amount:300,cat:'Giroconti',accountId:'rev',note:'Top-Up',src:'imp'}]})()""")
+    check('Revolut: la ricarica si collega al bonifico dal conto', S(pg, "EN.linkTransfers(S.tx)") == 1 and S(pg, "S.tx[0].pair") == 'r1')
+
     # ---- chart labels keep their size on a wide screen ----
     S(pg, """(()=>{const m=lastMonths(13);S.tx=m.map((k,i)=>({id:'s'+i,date:k+'-05',amount:-(100+i*20),cat:'Spesa',accountId:'fin',note:'Coop'}));save()})()""")
     pg.goto(B + '/#statistiche'); unlocked(pg); pg.wait_for_timeout(800)
