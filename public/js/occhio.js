@@ -548,9 +548,266 @@ async function occDevice(q) {
   return null;
 }
 
+/* ---------- changing the data by words, on the device: delete or correct a movement, record a trade ----------
+ * These never go to a model: the phone reads the sentence, finds the movements and asks before touching anything. */
+const isChangeQ = q => /^\s*(cancella|elimina|togli|rimuovi|correggi|modifica|cambia)\b/i.test(q);
+const OCC_STOP =
+  /^(cancella|elimina|togli|rimuovi|correggi|modifica|cambia|la|il|lo|le|gli|i|un|una|uno|spesa|spese|movimento|movimenti|entrata|uscita|di|del|della|dello|dei|delle|da|dal|in|a|al|con|per|su|che|ho|fatto|fatta|messo|messa|scritto|scritta|segnato|segnata|importo|euro|eur|oggi|ieri|ultima|ultimo|questa|questo|quella|quello|categoria|come|diventa|sono|mese|scorso|scorsa|doppia|doppio|sbagliata|sbagliato)$/i;
+function parseChangeText(q) {
+  const s = ' ' + String(q).replace(/€/g, ' € ') + ' ';
+  const op = /\b(correggi|modifica|cambia)\b/i.test(s) ? 'edit' : 'del';
+  const out = { op, tokens: [], day: null, month: null, amount: null, patch: {} };
+  const dm = s.match(/\b(?:del|il)\s+(\d{1,2})(?:[\/.](\d{1,2}))?\b(?!\s*€)/i);
+  if (dm) {
+    out.day = +dm[1];
+    if (dm[2]) out.month = +dm[2];
+  }
+  if (/\bieri\b/i.test(s)) out.date = ds(new Date(Date.now() - 864e5));
+  else if (/\boggi\b/i.test(s)) out.date = today();
+  out.last = /\b(ultima|ultimo)\b/i.test(s);
+  // "... in 25 €" / "... a 25" at the end: the new amount; "da 14 €" or "14 €" elsewhere: the one to find
+  const na = op === 'edit' && s.match(/\b(?:in|a|diventa|sono)\s+(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?\s*$/i);
+  if (na) out.patch.amount = num(na[1]);
+  const amts = [...s.matchAll(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)/gi)].map(m => num(m[1]));
+  const find = amts.find(a => a !== out.patch.amount);
+  if (find) out.amount = find;
+  if (op === 'edit') {
+    const cats = [...OUT_CATS, ...IN_CATS].sort((a, b) => b.length - a.length);
+    const cm = cats.find(c =>
+      new RegExp('\\b(?:in|come|categoria)\\s+' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(
+        s
+      )
+    );
+    if (cm) out.patch.cat = cm;
+  }
+  const catNames = [...OUT_CATS, ...IN_CATS].map(c => c.toLowerCase());
+  out.tokens = normKey(s.replace(/\d+(?:[.,]\d+)?/g, ' '))
+    ? String(s)
+        .toLowerCase()
+        .replace(/[^a-zà-ú0-9' ]+/gi, ' ')
+        .split(/\s+/)
+        .map(w => w.replace(/^[ld]'/, ''))
+        .filter(
+          w =>
+            w.length >= 3 &&
+            !/^\d/.test(w) &&
+            !OCC_STOP.test(w) &&
+            !catNames.includes(w) &&
+            !(out.patch.cat && w === out.patch.cat.toLowerCase())
+        )
+    : [];
+  return out;
+}
+/** The movements a sentence like "cancella la spesa del sushi del 19" points at, newest first. */
+function changeCandidates(p) {
+  const hay = t => (t.note + ' ' + (t.bankNote || '') + ' ' + t.cat).toLowerCase();
+  let l = S.tx.filter(t => {
+    if (p.tokens.length && !p.tokens.every(w => hay(t).includes(w))) return false;
+    if (p.amount && Math.round(Math.abs(t.amount) * 100) !== Math.round(p.amount * 100)) return false;
+    if (p.date && t.date !== p.date) return false;
+    if (p.day && +t.date.slice(8) !== p.day) return false;
+    if (p.month && +t.date.slice(5, 7) !== p.month) return false;
+    return true;
+  });
+  if (!p.tokens.length && !p.amount && !p.date && !p.day) l = [];
+  l.sort((a, b) => (a.date < b.date ? 1 : -1));
+  return p.last ? l.slice(0, 1) : l.slice(0, 5);
+}
+function occChange(q) {
+  const p = parseChangeText(q);
+  const c = changeCandidates(p);
+  if (p.op === 'edit' && p.patch.amount == null && !p.patch.cat)
+    return {
+      kind: 'note',
+      text: t(
+        'Dimmi cosa cambiare, ad esempio «correggi la spesa del sushi del 19 in 25 €» o «… in Ristoranti».'
+      )
+    };
+  if (!c.length)
+    return {
+      kind: 'note',
+      text: t(
+        'Non trovo un movimento che corrisponda. Prova con il nome, la data o l’importo, ad esempio «cancella la spesa da 14 € del 25».'
+      )
+    };
+  return { kind: 'change', op: p.op, ids: c.map(t => t.id), patch: p.patch, state: 'new' };
+}
+
+/** "ho comprato 3 quote di VWCE a 120 €": side, quantity, price and the position it refers to. */
+function parseTradeText(q) {
+  const s = ' ' + String(q).replace(/€/g, ' € ') + ' ';
+  const side = /\bvendut/i.test(s) ? 'sell' : /\b(comprat|acquistat)/i.test(s) ? 'buy' : null;
+  if (!side) return null;
+  const qm =
+    s.match(/(\d+(?:[.,]\d+)?)\s*(?:quote|azioni|pezzi|titoli|x|×)\b/i) ||
+    s.match(/\b(?:comprato|acquistato|venduto)\s+(\d+(?:[.,]\d+)?)\s+(?!€)/i);
+  const pm = s.match(/\b(?:a|al prezzo di|prezzo|@)\s*(\d+(?:[.,]\d+)?)\s*(?:€|euro)?/i);
+  if (!qm || !pm) return null;
+  const qty = num(qm[1]),
+    price = num(pm[1]);
+  if (!(qty > 0) || !(price > 0)) return null;
+  const words = s
+    .replace(qm[0], ' ')
+    .replace(pm[0], ' ')
+    .split(/[\s,]+/)
+    .filter(
+      w =>
+        w &&
+        !/^(ho|comprato|acquistato|venduto|quote|azioni|pezzi|titoli|di|del|dell'|della|etf|oggi|ieri|€|euro|x|×|a|al|e)$/i.test(
+          w
+        )
+    );
+  const key = w => String(w || '').toLowerCase();
+  let h = null;
+  for (const w of words) {
+    const k = key(w).replace(/[^a-z0-9.]/g, '');
+    if (k.length < 2) continue;
+    h =
+      (S.holdings || []).find(
+        x =>
+          key(x.ticker) === k ||
+          key(x.ticker).split('.')[0] === k ||
+          key(x.isin) === k ||
+          key(x.qSym).split('.')[0] === k
+      ) || (k.length >= 4 ? (S.holdings || []).find(x => key(x.name).includes(k)) : null);
+    if (h) break;
+  }
+  // without a known position it must say it is a security, or "2 pizze a 8 €" would become a trade
+  if (!h && !/\b(quote|azioni|titoli|etf)\b/i.test(s)) return null;
+  const name = h ? h.name : words.find(w => /[a-z0-9]{2,}/i.test(w)) || '';
+  if (!h && !name) return null;
+  const date = /\bieri\b/i.test(s) ? ds(new Date(Date.now() - 864e5)) : today();
+  return { side, qty, price, hid: h ? h.id : null, name: h ? h.name : name.toUpperCase(), date };
+}
+function occTrade(q) {
+  const x = parseTradeText(q);
+  const cashAcc = S.accounts.find(a => !isCard(a));
+  return {
+    kind: 'trade',
+    x: { ...x, accountId: cashAcc ? cashAcc.id : null, cash: !!cashAcc },
+    state: 'new'
+  };
+}
+/** Applies a confirmed trade: the position's quantity and average cost, the trade history, and the money on the account. */
+function occApplyTrade(x) {
+  let h = x.hid && S.holdings.find(y => y.id === x.hid);
+  const amt = r2(x.qty * x.price);
+  if (x.side === 'sell' && !h) return false;
+  if (!h) {
+    h = { id: uid(), name: x.name, ticker: x.name.slice(0, 12), type: 'ETF', qty: 0, avg: 0, price: x.price };
+    S.holdings.push(h);
+  }
+  const q0 = +h.qty || 0;
+  if (x.side === 'buy') {
+    h.avg = Math.round(((q0 * (+h.avg || 0) + amt) / (q0 + x.qty)) * 1e5) / 1e5;
+    h.qty = q0 + x.qty;
+  } else h.qty = Math.max(0, q0 - x.qty);
+  S.trades = S.trades || [];
+  S.trades.push({
+    id: 'tm_' + uid(),
+    date: x.date,
+    side: x.side,
+    qty: x.qty,
+    amount: amt,
+    name: h.name,
+    isin: h.isin,
+    price: x.price,
+    src: 'manual'
+  });
+  if (x.cash && x.accountId)
+    S.tx.push({
+      id: uid(),
+      date: x.date,
+      amount: x.side === 'buy' ? -amt : amt,
+      cat: 'Investimenti',
+      accountId: x.accountId,
+      note: `${x.side === 'buy' ? 'Acquisto' : 'Vendita'} ${x.qty} ${h.ticker || h.name}`
+    });
+  return true;
+}
+function occChangeCard(m) {
+  const tx = m.ids.map(id => S.tx.find(t => t.id === id)).filter(Boolean);
+  if (m.state === 'done')
+    return `<div class="occ-a"><span class="chip c-good">✓</span> ${esc(m.doneText || '')}</div>`;
+  if (m.state === 'dropped') return `<div class="occ-a hint">${t('Annullato')}</div>`;
+  if (!tx.length) return `<div class="occ-a hint">${t('Il movimento non c’è più.')}</div>`;
+  const what =
+    m.op === 'del'
+      ? tx.length === 1
+        ? t('Vuoi eliminare questo movimento?')
+        : t('Quale vuoi eliminare?')
+      : t('Vuoi correggerlo così: {0}?', [
+          [m.patch.amount != null ? eur(m.patch.amount) : '', m.patch.cat ? t(m.patch.cat) : '']
+            .filter(Boolean)
+            .join(' · ')
+        ]);
+  return `<div class="card occ-card"><div class="hint" style="margin-bottom:8px">${what}</div>
+    ${tx
+      .map(
+        x => `<div class="row" style="cursor:default;padding:4px 0">${catAv(x.cat)}<div class="main"><div class="t1">${esc(x.note || x.cat)}</div><div class="t2">${esc(t(x.cat))} · ${dLabel(x.date)} · ${esc(accName(x.accountId))}</div></div><div class="amt num ${x.amount < 0 ? 'down' : 'up'}">${eur(x.amount)}</div>
+        <button class="btn sm ${m.op === 'del' ? 'ghost' : 'pri'}" style="margin-left:8px" data-act="occ-ch-ok" data-id="${m.id}" data-tx="${x.id}">${m.op === 'del' ? t('Elimina') : t('Correggi')}</button></div>`
+      )
+      .join('')}
+    <div style="margin-top:8px"><button class="btn sm ghost" data-act="occ-ch-no" data-id="${m.id}">${t('Annulla')}</button></div></div>`;
+}
+function occTradeCard(m) {
+  const x = m.x;
+  if (m.state === 'done')
+    return `<div class="occ-a"><span class="chip c-good">✓</span> ${esc(m.doneText || '')}</div>`;
+  if (m.state === 'dropped') return `<div class="occ-a hint">${t('Annullato')}</div>`;
+  const h = x.hid && S.holdings.find(y => y.id === x.hid);
+  const amt = x.qty * x.price;
+  return `<div class="card occ-card"><div class="hint" style="margin-bottom:8px">${x.side === 'buy' ? t('Vuoi registrare questo acquisto?') : t('Vuoi registrare questa vendita?')}</div>
+    <div class="row" style="cursor:default;padding:4px 0"><div class="main"><div class="t1">${esc(h ? h.name : x.name)}</div><div class="t2">${h ? esc(t('Posizione: {0} quote → {1}', [h.qty, x.side === 'buy' ? +h.qty + x.qty : Math.max(0, +h.qty - x.qty)])) : esc(t('Nuova posizione'))} · ${dLabel(x.date)}</div></div><div class="amt num">${x.qty} × ${eur(x.price)}<div class="hint">${eur(amt)}</div></div></div>
+    ${x.cash ? `<div class="hint" style="margin-top:6px">${esc(t(x.side === 'buy' ? 'Tolgo {0} da {1} (categoria Investimenti).' : 'Aggiungo {0} a {1} (categoria Investimenti).', [eur(amt), accName(x.accountId)]))}</div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm pri" data-act="occ-tr-ok" data-id="${m.id}">${t('Registra')}</button>${x.cash ? `<button class="btn sm" data-act="occ-tr-nocash" data-id="${m.id}">${t('Solo la posizione')}</button>` : ''}<button class="btn sm ghost" data-act="occ-tr-no" data-id="${m.id}">${t('Annulla')}</button></div></div>`;
+}
+
 /** Answers one message, choosing the path by what it is and by the mode. */
+/* ---------- 730: deductible expenses, answered here (no model, nothing leaves the phone) ---------- */
+const isTaxQ = q => /\b730\b|detra(?:rr|z|ib)|deducib|deductib|tax return/i.test(q);
+function occTax(q) {
+  const y0 = +today().slice(0, 4);
+  const ym = String(q).match(/\b(20\d\d)\b/);
+  // before the summer the 730 is about last year's expenses
+  const y = ym ? ym[1] : String(+today().slice(5, 7) <= 9 ? y0 - 1 : y0);
+  const inY = S.tx.filter(x => x.date.slice(0, 4) === y && x.amount < 0);
+  const marked = inY.filter(x => x.ded);
+  const cand = inY.filter(
+    x => !x.ded && (x.cat === 'Salute' || DED_RE.test(x.note + ' ' + (x.bankNote || '')))
+  );
+  const r = EN.tax730(marked);
+  const lines = [t('**Spese detraibili {0}** (730 del {1})', [y, +y + 1])];
+  if (marked.length) {
+    lines.push(
+      '- ' + t('Sanitarie: {0} → detrazione stimata {1}', [eur(r.san), eur(r.sanDed)]),
+      ...(r.vet ? ['- ' + t('Veterinarie: {0} → detrazione stimata {1}', [eur(r.vet), eur(r.vetDed)])] : []),
+      '- ' + t('**Totale stimato: {0}**', [eur(r.total)])
+    );
+  } else lines.push(t('Nessuna spesa segnata come detraibile.'));
+  if (cand.length)
+    lines.push(
+      '',
+      t('Ne ho trovate altre {0} da controllare (Salute, farmacia, visite): segnale nel report annuale.', [
+        cand.length
+      ])
+    );
+  lines.push(
+    '',
+    t(
+      'Calcolo: 19% sulla parte oltre {0}; veterinarie fino a {1}. Pagamenti tracciabili, detrazione piena fino a 120.000 € di reddito.',
+      [eur(EN.TAX730.allowance), eur(EN.TAX730.vetCap)]
+    )
+  );
+  return { kind: 'md', text: lines.join('\n'), steps: [], year: y };
+}
+
 async function occAnswer(q) {
   const mode = occMode();
+  // changes to the data are read and confirmed on the phone, in every mode
+  if (isChangeQ(q)) return { ...occChange(q), via: 'device' };
+  if (parseTradeText(q)) return { ...occTrade(q), via: 'device' };
+  if (isTaxQ(q) && !/\d+(?:[.,]\d+)?\s*(?:€|euro)/i.test(q)) return { ...occTax(q), via: 'device' };
   if (isEntryQ(q)) {
     const viaAI = perm('quick') && !OFFLINE && !(mode === 'local' && occReach === false);
     return {
@@ -744,9 +1001,15 @@ function occBody(m) {
   if (m.kind === 'advice') return `<div class="occ-card-w">${adviceRender(m)}</div>`;
   if (m.kind === 'afford') return occAffordCard(m);
   if (m.kind === 'tx') return occTxCard(m);
+  if (m.kind === 'change') return occChangeCard(m);
+  if (m.kind === 'trade') return occTradeCard(m);
   if (m.kind === 'err') return `<div class="occ-a" style="color:var(--crit)">${esc(m.text)}</div>`;
   if (m.kind === 'md')
     return `<div class="occ-a sens"><div class="occ-md" translate="no">${occMd(m.text)}</div>${
+      m.year
+        ? `<button class="btn sm" style="margin-top:8px" data-act="occ-730" data-k="${esc(m.year)}">${t('Apri il report {0}', [esc(m.year)])}</button>`
+        : ''
+    }${
       m.steps && m.steps.length
         ? `<details class="hint" style="margin-top:8px"><summary style="cursor:pointer">${t('Dati consultati: {0}', [m.steps.length])}</summary><ul style="margin:6px 0 0 18px;line-height:1.6">${m.steps.map(s => `<li>${esc(occStepLabel(s))}</li>`).join('')}</ul></details>`
         : ''
@@ -758,7 +1021,10 @@ const OCC_SUGGEST = [
   'Come sto andando questo mese?',
   'Dove posso risparmiare?',
   "Posso permettermi un'auto da 20.000 € a marzo?",
-  'Ho speso 12,50 € al bar'
+  'Ho speso 12,50 € al bar',
+  'Cancella la spesa del sushi del 19',
+  'Ho comprato 3 quote di VWCE a 120 €',
+  'Quanto posso detrarre nel 730?'
 ];
 
 /** The message bar, fixed at the bottom while the Eye is open. */
@@ -768,7 +1034,27 @@ function occBar() {
     : '';
 }
 /** The Eye: what is new, then the conversation. */
+/** A sentence passed in the link (#occhio?q=…), e.g. from an iPhone Shortcut: sent once the Eye is open. */
+let OCC_PENDING = null;
+/** Takes the sentence out of the link, if there is one; true when it found one. */
+function occTakeLink() {
+  const m = location.hash.match(/^#occhio\?(?:.*&)?q=([^&]*)/);
+  if (!m) return false;
+  try {
+    OCC_PENDING = decodeURIComponent(m[1].replace(/\+/g, ' ')).slice(0, 300);
+  } catch {
+    OCC_PENDING = null;
+  }
+  history.replaceState(null, '', '#occhio');
+  return true;
+}
+occTakeLink();
 function vOcchio() {
+  if (OCC_PENDING && S && !occBusy) {
+    const q = OCC_PENDING;
+    OCC_PENDING = null;
+    setTimeout(() => occSend(q), 50);
+  }
   const [st, stLabel, stText, stCls] = occState(),
     news = orbNews(),
     msgs = S.chat || [];

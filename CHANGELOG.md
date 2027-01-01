@@ -1,5 +1,14 @@
 # EyeCash · Novità
 
+## 1.5.7
+- **Revolut:** l'estratto CSV di Revolut (in italiano o in inglese) viene riconosciuto da solo. Entrano solo i movimenti completati in euro del conto principale, con la commissione compresa nell'importo e la data in cui l'operazione si è conclusa. Quelli in sospeso o annullati, le altre valute e i salvadanai vengono saltati, e l'anteprima dice quanti sono. Le ricariche diventano giroconti e si collegano da sole al trasferimento sul conto da cui partono, così la spesa conta una volta sola, su Revolut. I bonifici a te stesso sono giroconti, quelli ad amici no.
+- **L'Occhio cambia i dati, non solo li aggiunge:**
+  - *"cancella la spesa del sushi del 19"* o *"correggi la spesa da 14 € del 25 in 12 €"* (oppure *"… in Ristoranti"*): trova il movimento e chiede conferma. Se ne trova più di uno ti fa scegliere. Se è un giroconto collegato, cambia anche l'altro lato;
+  - *"ho comprato 3 quote di VWCE a 120 €"*: aggiorna quote e prezzo medio, aggiunge l'operazione allo storico e, se vuoi, segna l'uscita sul conto. Funziona anche per le vendite;
+  - tutto questo viene capito sul telefono, senza mandare nulla al modello.
+- **Siri e Comandi Rapidi:** il link `#occhio?q=…` apre l'Occhio e gli manda la frase. Con un Comando Rapido (*Detta testo* → *Apri URL*) registri una spesa a voce. Le istruzioni sono nella guida.
+- **730, spese detraibili:** nel movimento puoi scegliere *Detraibile nel 730* (spesa sanitaria o veterinaria). Nel report annuale una nuova sezione mostra il totale, la franchigia di 129,11 €, la detrazione stimata al 19% (le veterinarie contano fino a 550 €) e l'elenco, con un avviso per quelle pagate in contanti. Ti propone le spese che sembrano mediche (categoria Salute, farmacia, dentista, veterinario…) da segnare con un tocco, ed esporta un CSV da portare al CAF. Puoi chiederlo anche all'Occhio: *"quanto posso detrarre nel 730?"*. È una stima, non una consulenza fiscale.
+
 ## 1.5.6
 - **Importazione, spese con la carta scritte a mano:** se avevi segnato a mano sul conto corrente una spesa pagata con la carta di credito, importando l'estratto la stessa spesa compariva due volte, una sul conto e una sulla carta, e il saldo del conto risultava più basso. Ora l'app la riconosce come la stessa spesa (stesso importo, date vicine): tiene la tua descrizione e la tua categoria e la sposta sulla carta.
 

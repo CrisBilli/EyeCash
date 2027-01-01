@@ -76,6 +76,8 @@ Dettagli, modelli consigliati e configurazione manuale: [AI.md](AI.md) (in ingle
 - *Portafoglio di sintesi*;
 - *Movimenti Dossier Titoli*.
 
+Anche l'estratto CSV di **Revolut** (in italiano o in inglese) viene riconosciuto: entrano solo i movimenti completati in euro del conto principale, con le commissioni comprese. Le ricariche diventano giroconti e si collegano da sole ai trasferimenti verso Revolut che hai sul conto di partenza. Crea prima un conto "Revolut" e importa l'estratto su quel conto.
+
 Le altre banche passano dal riconoscimento automatico delle colonne. Se un formato non viene riconosciuto, l'AI lo impara una volta guardando poche righe con gli importi mascherati. Prima di salvare vedi sempre un'anteprima con i movimenti nuovi e quelli che avevi già segnato a mano.
 
 Tutti i dettagli sono in [IMPORT.md](IMPORT.md) (in inglese).
@@ -88,12 +90,20 @@ Tutti i dettagli sono in [IMPORT.md](IMPORT.md) (in inglese).
 
 Con **Solo sintesi** esercenti e singoli movimenti spariscono: è la versione da mandare a un consulente. Gli indicatori sono riferimenti orientativi, non una consulenza.
 
+**730 (spese detraibili).** Nel report annuale c'è una sezione per le spese sanitarie e veterinarie. Puoi segnare una spesa come detraibile dal movimento (*Detraibile nel 730*) oppure direttamente nel report, dove l'app ti propone quelle che sembrano mediche (categoria Salute, farmacia, dentista, veterinario…). Vedi il totale, la franchigia di 129,11 €, la detrazione stimata al 19% (le veterinarie contano fino a 550 €) e puoi esportare un CSV da portare al CAF. È una stima: la detrazione piena vale fino a 120.000 € di reddito e serve un pagamento tracciabile, tranne per farmaci, dispositivi medici e strutture pubbliche o accreditate. Puoi chiederlo anche all'Occhio: *"quanto posso detrarre nel 730?"*.
+
 ## 5b-bis. L'Occhio: parla con i tuoi dati
 Tocca l'occhio al centro della barra in basso (su computer è in cima al menu). In alto trovi cosa c'è di nuovo da leggere, sotto la conversazione. Puoi:
 - **chiedere cifre**: *"quanto ho speso in ristoranti negli ultimi 6 mesi?"*, *"spese da Esselunga questo mese"*;
 - **chiedere un parere**: *"tra un mese spendo 15.000 €, il prossimo anno vorrei un PC da 3.000: conviene?"*. Ottieni un verdetto (sì / sì, ma / no) con i motivi, i numeri principali e il grafico della liquidità. Puoi continuare con *"e se lo prendo a rate?"*;
 - **simulare un acquisto**: *"posso permettermi un'auto da 20.000 €?"*. Il risultato compare nella conversazione, con *Modifica nel simulatore* per cambiare anticipo, tasso e durata;
-- **registrare una spesa**: *"ho speso 12,50 € al bar"*. L'Occhio la propone e tu la registri con un tocco, la modifichi o la annulli. Funziona anche con il microfono.
+- **registrare una spesa**: *"ho speso 12,50 € al bar"*. L'Occhio la propone e tu la registri con un tocco, la modifichi o la annulli. Funziona anche con il microfono;
+- **correggere o cancellare un movimento**: *"cancella la spesa del sushi del 19"*, *"correggi la spesa da 14 € del 25 in 12 €"*, *"… in Ristoranti"*. L'Occhio trova il movimento e chiede conferma prima di cambiare qualcosa; se ne trova più di uno ti fa scegliere;
+- **registrare un acquisto o una vendita di titoli**: *"ho comprato 3 quote di VWCE a 120 €"*. Aggiorna quote e prezzo medio della posizione e, se vuoi, segna l'uscita sul conto.
+
+Queste ultime tre cose vengono capite sul telefono, senza mandare nulla al modello.
+
+**Da Siri o dai Comandi Rapidi (iPhone).** Crea un comando con due azioni: *Detta testo* e poi *Apri URL* con `https://<indirizzo del tuo server>/#occhio?q=` seguito dal *Testo dettato*. Dici "ho speso 20 euro di benzina", si apre l'Occhio con la frase già inviata e tu confermi. Lo stesso link funziona anche da un segnalibro o da un'altra app.
 
 L'occhio ha tre stati:
 - respira quando è a riposo;

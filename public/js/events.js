@@ -104,6 +104,116 @@ const ACTIONS = {
     save();
     txForm(null, m.tx);
   },
+  'occ-ch-ok': ({ el }) => {
+    const m = (S.chat || []).find(x => x.id === el.dataset.id);
+    const x = S.tx.find(t => t.id === el.dataset.tx);
+    if (!m || m.state !== 'new' || !x) return;
+    if (m.op === 'del') {
+      const both = dropPeer(x);
+      S.tx = S.tx.filter(t => t.id !== x.id);
+      m.doneText = t(both ? 'Eliminato su entrambi i conti: {0} · {1}' : 'Eliminato: {0} · {1}', [
+        x.note || x.cat,
+        eur(x.amount)
+      ]);
+    } else {
+      const before = eur(x.amount);
+      if (m.patch.amount != null) {
+        x.amount = (x.amount < 0 ? -1 : 1) * Math.abs(m.patch.amount);
+        const p = txPeer(x);
+        if (p) p.amount = -x.amount;
+      }
+      if (m.patch.cat) x.cat = m.patch.cat;
+      m.doneText = t('Corretto: {0} · {1} → {2}', [
+        x.note || x.cat,
+        before,
+        [eur(x.amount), m.patch.cat ? t(x.cat) : ''].filter(Boolean).join(' · ')
+      ]);
+    }
+    m.state = 'done';
+    save();
+    renderView();
+  },
+  'occ-ch-no': ({ el }) => {
+    const m = (S.chat || []).find(x => x.id === el.dataset.id);
+    if (m) m.state = 'dropped';
+    save();
+    renderView();
+  },
+  'occ-tr-ok': ({ el }) => occTradeDo(el, true),
+  'occ-tr-nocash': ({ el }) => occTradeDo(el, false),
+  'occ-tr-no': ({ el }) => {
+    const m = (S.chat || []).find(x => x.id === el.dataset.id);
+    if (m) m.state = 'dropped';
+    save();
+    renderView();
+  },
+  'occ-730': ({ el }) => {
+    REP.mode = 'year';
+    REP.key = el.dataset.k;
+    REP.detail = 'full';
+    go('report');
+  },
+  'rep-ded': ({ el }) => {
+    const x = S.tx.find(t => t.id === el.dataset.id);
+    if (!x) return;
+    x.ded = el.dataset.k === 'vet' ? 'vet' : 'san';
+    save();
+    renderView();
+  },
+  'rep-ded-all': () => {
+    const y = reportPeriod().key;
+    let n = 0;
+    for (const x of S.tx)
+      if (
+        x.date.slice(0, 4) === y &&
+        x.amount < 0 &&
+        !x.ded &&
+        (x.cat === 'Salute' || DED_RE.test(x.note + ' ' + (x.bankNote || '')))
+      ) {
+        x.ded = dedGuess(x);
+        n++;
+      }
+    save();
+    renderView();
+    toast(t('{0} spese segnate come detraibili', [n]));
+  },
+  'rep-730-csv': () => {
+    const y = reportPeriod().key;
+    const rows = S.tx
+      .filter(x => x.ded && x.amount < 0 && x.date.slice(0, 4) === y)
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
+    const cell = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const money = v => v.toFixed(2).replace('.', ',');
+    const lines = [
+      ['Data', 'Descrizione', 'Tipo', 'Conto', 'Importo', 'Pagamento tracciabile'].map(h => t(h)).join(';')
+    ];
+    for (const x of rows) {
+      const acc = S.accounts.find(a => a.id === x.accountId);
+      lines.push(
+        [
+          x.date,
+          cell(x.note || x.cat),
+          t(x.ded === 'vet' ? 'Veterinaria' : 'Sanitaria'),
+          cell(acc ? acc.name : ''),
+          money(-x.amount),
+          t(acc && acc.type === 'Contanti' ? 'no (contanti)' : 'sì')
+        ].join(';')
+      );
+    }
+    const r = EN.tax730(rows);
+    lines.push(
+      '',
+      [t('Totale sanitarie'), '', '', '', money(r.san)].join(';'),
+      [t('Totale veterinarie'), '', '', '', money(r.vet)].join(';'),
+      [t('Detrazione stimata'), '', '', '', money(r.total)].join(';')
+    );
+    const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: `eyecash-730-${y}.csv` });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  },
   'occ-sim': ({ el }) => {
     const m = (S.chat || []).find(x => x.id === el.dataset.id);
     if (!m) return;
@@ -775,9 +885,30 @@ document.addEventListener('pointermove', showTip);
 document.addEventListener('pointerdown', showTip);
 document.addEventListener('scroll', () => tip.classList.remove('on'), true);
 window.addEventListener('hashchange', () => {
+  // a sentence for the Eye in the link, with the app already open
+  if (occTakeLink()) {
+    if (view !== 'occhio') go('occhio');
+    else if (S) renderView();
+    return;
+  }
   const h = location.hash.slice(1);
   if (TITLES[h] && h !== view) {
     view = h;
     render();
   }
 });
+
+/** Records a trade confirmed in the Eye, with or without the money leaving the account. */
+function occTradeDo(el, cash) {
+  const m = (S.chat || []).find(x => x.id === el.dataset.id);
+  if (!m || m.state !== 'new') return;
+  const x = { ...m.x, cash: cash && m.x.cash };
+  if (!occApplyTrade(x)) return toast('Non trovo la posizione da vendere');
+  m.state = 'done';
+  m.doneText = t(
+    x.side === 'buy' ? 'Acquisto registrato: {0} × {1} a {2}' : 'Vendita registrata: {0} × {1} a {2}',
+    [x.qty, x.name, eur(x.price)]
+  );
+  save();
+  renderView();
+}

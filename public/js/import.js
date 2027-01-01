@@ -252,7 +252,8 @@ async function importFile(file) {
       const res = importRows(rows);
       if (!res.err && (!best || res.items.length > best.items.length)) best = res;
     }
-    if (best && best.items.length) return showImport({ ...best, source: 'Riconosciuto automaticamente' });
+    if (best && best.items.length)
+      return showImport({ ...best, source: best.revolut ? 'Revolut' : 'Riconosciuto automaticamente' });
     if (perm('format')) return showImport(await aiImportSheets(sheets));
     throw new Error(
       AI
@@ -548,9 +549,23 @@ function importRows(rows) {
           /descri|causale|dettagl|operazion|beneficiar|memo|esercente|merchant|controparte|note/.test(h[j]) &&
           !/data|date|valuta/.test(h[j])
       );
-    const vi = h.findIndex((x, j) => j !== di && /valuta/.test(x));
+    let vi = h.findIndex((x, j) => j !== di && /valuta/.test(x));
+    // Revolut (English or Italian export): Type, Product, Started/Completed Date, Description, Amount, Fee, Currency, State
+    const at = re => h.findIndex(x => re.test(x));
+    const rev =
+      at(/^(type|tipo)$/) >= 0 && at(/^(state|stato)$/) >= 0 && at(/^(fee|costo|commissione)$/) >= 0
+        ? {
+            ti: at(/^(type|tipo)$/),
+            pi: at(/^(product|prodotto)$/),
+            si: at(/^(state|stato)$/),
+            fi: at(/^(fee|costo|commissione)$/),
+            ci: at(/^(currency|valuta)$/),
+            cdi: at(/completed date|data di completamento|completamento/)
+          }
+        : null;
+    if (rev) vi = -1; // there "Valuta" is the currency, not the value date
     hi = i;
-    col = { di, vi, ai, oi, ii, des };
+    col = { di, vi, ai, oi, ii, des, rev };
     break;
   }
   if (hi < 0) return { err: 'Non trovo le colonne Data e Importo nel file.' };
@@ -569,8 +584,25 @@ function importRows(rows) {
     if (!S.ownerNames.some(o => o.toLowerCase() === owner.toLowerCase())) S.ownerNames.push(owner);
   }
   const out = [];
+  let skipped = 0;
+  const R = col.rev;
   for (const r of rows.slice(hi + 1)) {
-    const date = parseDate(r[col.di] || '');
+    let date = parseDate(r[col.di] || '');
+    if (R) {
+      // only money that really moved, on the main EUR balance (pockets and other currencies are not this account)
+      const st = String(r[R.si] || ''),
+        cur = R.ci >= 0 ? String(r[R.ci] || '').trim() : 'EUR',
+        prod = R.pi >= 0 ? String(r[R.pi] || '') : '';
+      if (
+        !/complet/i.test(st) ||
+        (cur && cur.toUpperCase() !== 'EUR') ||
+        (prod && !/current|corrente/i.test(prod))
+      ) {
+        if (date) skipped++;
+        continue;
+      }
+      if (R.cdi >= 0) date = parseDate(r[R.cdi] || '') || date;
+    }
     if (!date) continue;
     let amt = 0;
     if (col.ai >= 0 && String(r[col.ai] || '').trim()) amt = num(r[col.ai]);
@@ -579,10 +611,13 @@ function importRows(rows) {
         i = col.ii >= 0 ? Math.abs(num(r[col.ii])) : 0;
       amt = i - o;
     }
+    if (R && R.fi >= 0) amt -= Math.abs(num(r[R.fi] || 0)); // Revolut lists its fee apart
     if (!amt) continue;
     const parts = col.des.map(j => cleanCell(r[j])).filter(Boolean);
     const full = parts.join(' · ');
     const it = { date, amount: r2(amt), note: buildNote(parts, amt) || 'Movimento', cat: autoCat(full, amt) };
+    // a top-up comes from one of your own accounts: a transfer, linked later to its other side
+    if (R && /top.?up|ricarica/i.test(String(r[R.ti] || '') + ' ' + full) && amt > 0) it.cat = 'Giroconti';
     const vd = col.vi >= 0 ? parseDate(r[col.vi] || '') : '';
     if (vd) it.vd = vd;
     const tr = tradeFromText(full);
@@ -602,7 +637,7 @@ function importRows(rows) {
     out.push(it);
   }
   detectCreditCard(out);
-  return { items: out, owner };
+  return { items: out, owner, skipped, revolut: !!R };
 }
 
 const normKey = s =>
@@ -625,7 +660,12 @@ function partyOf(text, amt) {
       ? /(?:beneficiario|\bben)\s*:\s*(.+?)(?=\s+(?:iban|ins|dt-ord|data|banca|causale|trn|canale|da|ord)\b\s*:|$)/i
       : /(?:ordinante|\bord)\s*:\s*(.+?)(?=\s+(?:ben|beneficiario|iban|dt-ord|data|banca|causale)\b\s*:|$)/i;
   const m = String(text).match(re);
-  return m ? m[1].trim() : '';
+  if (m) return m[1].trim();
+  // Revolut and similar apps: "To NAME", "Transfer to NAME", "Payment from NAME", "Transfer from NAME"
+  const r = String(text).match(
+    amt < 0 ? /^\s*(?:transfer\s+)?to\s+(.+)$/i : /^\s*(?:transfer|payment)?\s*from\s+(.+)$/i
+  );
+  return r ? r[1].trim() : '';
 }
 
 function isSelfTransfer(text, amt) {
@@ -896,7 +936,7 @@ function showImport(res) {
       if (d.ai === '1') await aiCategorize(added.filter(t => t.cat === 'Altro' || t.cat === 'Altre entrate'));
     },
     null,
-    `<p class="hint" style="line-height:1.6;margin-bottom:8px"><span class="chip c-info">${esc(res.source || '')}</span><br>Trovati <b style="color:var(--tx)">${items.length}</b> movimenti dal ${dLabel(dates[0])} al ${dLabel(dates[dates.length - 1])}, <b style="color:var(--tx)">${auto}</b> già categorizzati.${nCard ? ` <br><b style="color:var(--tx)">Carta di credito riconosciuta:</b> ${nCard} acquisti vanno sul conto “Carta di credito” e i ${nSet} addebiti mensili diventano giroconti, così ogni spesa conta una volta sola.` : ''}${nEx ? ` <b style="color:var(--tx)">${nEx}</b> erano già stati importati e verranno saltati.` : ''}${nMan ? ` <b style="color:var(--tx)">${nMan}</b> corrispondono a spese che hai inserito a mano (stesso importo, data vicina).` : ''}${S.demo ? ' I dati di esempio verranno sostituiti.' : ''}</p>
+    `<p class="hint" style="line-height:1.6;margin-bottom:8px"><span class="chip c-info">${esc(res.source || '')}</span><br>Trovati <b style="color:var(--tx)">${items.length}</b> movimenti dal ${dLabel(dates[0])} al ${dLabel(dates[dates.length - 1])}, <b style="color:var(--tx)">${auto}</b> già categorizzati.${nCard ? ` <br><b style="color:var(--tx)">Carta di credito riconosciuta:</b> ${nCard} acquisti vanno sul conto “Carta di credito” e i ${nSet} addebiti mensili diventano giroconti, così ogni spesa conta una volta sola.` : ''}${nEx ? ` <b style="color:var(--tx)">${nEx}</b> erano già stati importati e verranno saltati.` : ''}${nMan ? ` <b style="color:var(--tx)">${nMan}</b> corrispondono a spese che hai inserito a mano (stesso importo, data vicina).` : ''}${res.skipped ? ' <br>' + t('{0} righe saltate: in sospeso, annullate, in altre valute o dei salvadanai.', [res.skipped]) : ''}${S.demo ? ' I dati di esempio verranno sostituiti.' : ''}</p>
     <div style="margin-bottom:10px">${prev}</div>
     ${perm('format') && lastSheets && !/AI/.test(res.source || '') ? '<button type="button" class="btn sm" data-act="reimport-ai" style="margin-bottom:8px">Non torna? Fai interpretare il file all\'AI</button>' : ''}`
   );

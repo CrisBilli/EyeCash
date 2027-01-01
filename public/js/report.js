@@ -348,6 +348,58 @@ function repWorkYears() {
     <table class="tbl"><thead><tr><th>Anno</th><th class="r">Totale</th><th class="r">Al mese</th><th class="hide-m"></th><th class="r">vs anno prima</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+/** Possible deductible expenses not marked yet: health category or words that usually mean a medical or vet bill. */
+const DED_RE =
+  /farmac|veterinar|dentist|odontoiatr|medic|ottic|ticket|analisi|laborator|visita|fisioterap|ospedal|poliambulat|asl\b|sanitar/i;
+const dedGuess = t => (/veterinar/i.test(t.note + ' ' + (t.bankNote || '')) ? 'vet' : 'san');
+function repTax730(P, D) {
+  if (P.mode !== 'year') return '';
+  const full = REP.detail !== 'summary';
+  const marked = D.tx.filter(t => t.ded && t.amount < 0);
+  const cand = D.tx.filter(
+    t => t.amount < 0 && !t.ded && (t.cat === 'Salute' || DED_RE.test(t.note + ' ' + (t.bankNote || '')))
+  );
+  const r = EN.tax730(marked);
+  const cash = marked.filter(t => S.accounts.some(a => a.id === t.accountId && a.type === 'Contanti'));
+  const row = (l, v, cls, hint) =>
+    `<tr><td>${l}${hint ? `<div class="hint">${hint}</div>` : ''}</td><td class="r num ${cls || ''}">${v}</td></tr>`;
+  const table = marked.length
+    ? `<table class="tbl"><tbody>
+      ${row('Spese sanitarie', eur(r.san))}
+      ${row('Franchigia', '−' + eur(EN.TAX730.allowance), '', 'la detrazione del 19% vale solo sulla parte che la supera')}
+      ${row('Detrazione sanitaria stimata', eur(r.sanDed), 'up')}
+      ${r.vet ? row('Spese veterinarie', eur(r.vet), '', r.vet > EN.TAX730.vetCap ? t('contano al massimo {0}', [eur(EN.TAX730.vetCap)]) : '') + row('Detrazione veterinaria stimata', eur(r.vetDed), 'up', 'stessa franchigia, calcolata a parte') : ''}
+      <tr><td><b>Detrazione totale stimata</b></td><td class="r num up"><b>${eur(r.total)}</b></td></tr>
+      </tbody></table>`
+    : `<div class="hint">${t('Nessuna spesa segnata come detraibile nel {0}. Nel movimento scegli «Detraibile nel 730».', [esc(P.key)])}${cand.length ? ' ' + t('Oppure segna qui sotto quelle trovate.') : ''}</div>`;
+  const warn = cash.length
+    ? `<div class="hint" style="margin-top:8px;color:var(--warn)">${t('{0} pagate in contanti: sono detraibili solo farmaci, dispositivi medici e prestazioni di strutture pubbliche o accreditate.', [cash.length])}</div>`
+    : '';
+  const list =
+    full && marked.length
+      ? `<table class="tbl" style="margin-top:10px"><thead><tr><th>Data</th><th>Descrizione</th><th class="hide-m">Tipo</th><th class="r">Importo</th></tr></thead><tbody>${marked
+          .map(
+            x =>
+              `<tr><td class="num">${x.date.slice(8)}/${x.date.slice(5, 7)}</td><td>${esc(x.note || x.cat)}<div class="hint">${esc(accName(x.accountId))}</div></td><td class="hide-m">${x.ded === 'vet' ? 'Veterinaria' : 'Sanitaria'}</td><td class="r num">${eur(-x.amount)}</td></tr>`
+          )
+          .join('')}</tbody></table>`
+      : '';
+  const sugg = cand.length
+    ? `<div class="noprint" style="margin-top:12px"><div class="hint" style="margin-bottom:6px">${t('Possibili spese detraibili non segnate: {0}', [cand.length])}</div>${cand
+        .slice(0, 12)
+        .map(
+          x =>
+            `<div class="row" style="cursor:default;padding:4px 0"><div class="main"><div class="t1">${esc(x.note || x.cat)}</div><div class="t2">${dLabel(x.date)} · ${esc(accName(x.accountId))}</div></div><div class="amt num">${eur(x.amount)}</div><button class="btn sm" style="margin-left:8px" data-act="rep-ded" data-id="${x.id}" data-k="${dedGuess(x)}">${dedGuess(x) === 'vet' ? t('Veterinaria') : t('Sanitaria')}</button></div>`
+        )
+        .join(
+          ''
+        )}${cand.length > 1 ? `<button class="btn sm ghost" style="margin-top:6px" data-act="rep-ded-all">${t('Segna tutte')}</button>` : ''}</div>`
+    : '';
+  return `<div class="card rep-sec"><h3>${t('730 · spese detraibili {0}', [esc(P.key)])}</h3>${table}${warn}${list}${sugg}
+    ${marked.length ? `<button class="btn sm noprint" style="margin-top:10px" data-act="rep-730-csv">${t('Esporta CSV per il 730')}</button>` : ''}
+    <div class="hint" style="margin-top:10px">Stima indicativa: detrazione piena fino a 120.000 € di reddito, pagamenti tracciabili (carta o bonifico). Molte spese sanitarie sono già nella precompilata: qui puoi controllarle. Per i casi particolari chiedi al CAF o al commercialista.</div></div>`;
+}
+
 /** Money that moved but is not income or spending: investments, own accounts, accounts not followed. */
 function repExcluded(D) {
   const tr = D.tx.filter(x => isNeutral(x.cat));
@@ -460,6 +512,7 @@ function vReport() {
     ${repWorkYears()}
     ${repCategories(P, D)}
     ${repExcluded(D)}
+    ${repTax730(P, D)}
     ${full ? `<div class="grid g2">${repMerchants(D)}${D.investments ? repTopExpenses(D) : ''}</div>` : ''}
     ${full ? repTransactions(D) : ''}
     <p class="hint rep-foot">Indicatori calcolati da EyeCash sui dati inseriti, come riferimento orientativo: non sono una consulenza finanziaria.</p>
