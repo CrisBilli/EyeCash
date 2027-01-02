@@ -291,6 +291,7 @@ function normState() {
   S.privacy = { ...PRIV_DEF, ...(S.privacy || {}) };
   S.aiLog = S.aiLog || [];
   S.assets = S.assets || [];
+  S.pensions = S.pensions || [];
   S.debts = S.debts || [];
   S.zainetto = S.zainetto || [];
   S.trades = S.trades || [];

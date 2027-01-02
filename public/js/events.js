@@ -435,6 +435,11 @@ const ACTIONS = {
     go(el.dataset.v);
   },
   'asset-new': () => kindPicker(),
+  'pension-new': () => pensionForm(null),
+  'pension-edit': ({ id }) => {
+    const f = (S.pensions || []).find(z => z.id === id);
+    if (f) pensionForm(f);
+  },
   'asset-kind': ({ el }) => {
     closeForm();
     assetForm(null, el.dataset.k);
@@ -764,6 +769,7 @@ document.addEventListener('submit', e => {
       pension: { amount: n('pension_amount'), fromAge: Math.round(n('pension_fromAge')) || 67 },
       side: { amount: n('side_amount'), untilAge: Math.round(n('side_untilAge')) },
       inclCash: d.inclCash === '1',
+      inclPension: d.inclPension == null ? F.inclPension !== false : d.inclPension === '1',
       emergencyMonths: n('emergencyMonths'),
       extraStart: n('extraStart'),
       flex: { on: d.flex_on === '1', drop: 20, cut: n('flex_cut') || 10 },
