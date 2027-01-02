@@ -102,6 +102,17 @@ const OUT_CATS = [
 ];
 const NEUTRAL_CATS = ['Giroconti', 'Investimenti'];
 const isNeutral = c => NEUTRAL_CATS.includes(c);
-const signOk = (c, amt) => isNeutral(c) || amt > 0 === IN_CATS.includes(c);
+const isInCat = c => IN_CATS.includes(c);
+/** Automatic guesses (AI, built-in rules) keep the plain sign: money in → income, out → spending. */
+const signOk = (c, amt) => isNeutral(c) || amt > 0 === isInCat(c);
+/** What the user may choose: spending categories also take money back (a refund: a friend's share
+ *  of a dinner, a shop refund), which lowers that category instead of counting as income. */
+const catFits = (c, amt) => isNeutral(c) || amt > 0 || !isInCat(c);
+/** Money back in a spending category: it lowers the spending, it is not income. */
+const isRefund = t => t.amount > 0 && !isNeutral(t.cat) && !isInCat(t.cat);
+/** What a movement adds to spending (a refund takes away); 0 for income, transfers, investments. */
+const spendAmt = t => (isNeutral(t.cat) || isInCat(t.cat) ? 0 : -t.amount);
+/** What a movement adds to income; 0 for spending, refunds, transfers, investments. */
+const incAmt = t => (isInCat(t.cat) ? t.amount : 0);
 const ALL_CATS = () => [...OUT_CATS, ...IN_CATS, ...NEUTRAL_CATS];
 const IN_CATS = ['Stipendio', 'Freelance', 'Dividendi e cedole', 'Altre entrate'];

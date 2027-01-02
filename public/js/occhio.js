@@ -116,8 +116,8 @@ const OCC_RUN = {
   },
   search_transactions(a = {}) {
     const lim = Math.min(50, Math.max(1, Math.round(+a.limit || 25)));
-    const hit = EN.txFilter(S.tx, a, { neutral: NEUTRAL_CATS, accountName: accName }).sort((x, y) =>
-      x.date < y.date ? 1 : -1
+    const hit = EN.txFilter(S.tx, a, { neutral: NEUTRAL_CATS, income: IN_CATS, accountName: accName }).sort(
+      (x, y) => (x.date < y.date ? 1 : -1)
     );
     return {
       count: hit.length,
@@ -134,7 +134,7 @@ const OCC_RUN = {
     };
   },
   aggregate_transactions(a = {}) {
-    return EN.txAggregate(S.tx, a, { neutral: NEUTRAL_CATS, accountName: accName });
+    return EN.txAggregate(S.tx, a, { neutral: NEUTRAL_CATS, income: IN_CATS, accountName: accName });
   },
   list_recurring() {
     return S.recurring.map(r => ({

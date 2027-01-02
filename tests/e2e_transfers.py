@@ -156,6 +156,27 @@ with sync_playwright() as p:
     st = S(pg, "(()=>({n:S.tx.filter(t=>t.accountId==='rev'&&t.amount===1200).length,f2:S.tx.find(t=>t.id==='f2'),r2:S.tx.find(t=>t.id==='r2'),bal:accBal(S.accounts[1])}))()")
     check('giroconto verso un conto con la ricarica già importata: nessun doppione', st['n'] == 1 and st['f2']['pair'] == 'r2' and st['r2']['pair'] == 'f2' and st['f2']['cat'] == 'Giroconti', st)
     check('giroconto collegato: la ricarica importata tiene data e descrizione', st['r2']['date'] == '2026-06-11' and st['r2']['note'] == 'Top-Up')
+    # refunds: a friend's share of a dinner lowers the dinner's category, it is not income
+    S(pg, """(()=>{S.tx.push({id:'rf1',date:'2026-05-10',amount:-120,cat:'Ristoranti',accountId:'rev',note:'Pizzeria Bella'},
+      {id:'rf2',date:'2026-05-11',amount:90,cat:'Altre entrate',accountId:'rev',note:'Transfer From Luca Neri'},
+      {id:'rf3',date:'2026-05-20',amount:40,cat:'Altre entrate',accountId:'rev',note:'Transfer From Luca Neri'});save();go('movimenti')})()"""); settle(pg, 300)
+    m0 = S(pg, "({t:monthTot('2026-05'),c:catSpend('2026-05').Ristoranti||0})")
+    pg.evaluate("txForm(S.tx.find(t=>t.id==='rf2'))"); pg.wait_for_timeout(300)
+    pg.click('#frm .seg[data-seg=kind] button[data-val=rf]')
+    vis = pg.evaluate("[...document.querySelectorAll('#frm .cgrid button')].filter(b=>b.offsetParent).map(b=>b.dataset.c)")
+    check('Rimborso: si sceglie tra le categorie di spesa, con la spiegazione', 'Ristoranti' in vis and 'Stipendio' not in vis and pg.is_visible('#frm .only-rf'), vis[:4])
+    pg.click('#frm .cgrid button[data-c=Ristoranti]')
+    pg.click('#frm button[type=submit]'); settle(pg, 400)
+    m1 = S(pg, "({t:monthTot('2026-05'),c:catSpend('2026-05').Ristoranti||0,x:S.tx.find(t=>t.id==='rf2'),y:S.tx.find(t=>t.id==='rf3')})")
+    check('Rimborso salvato: importo positivo in Ristoranti', m1['x']['amount'] == 90 and m1['x']['cat'] == 'Ristoranti')
+    check('Rimborso: la spesa di Ristoranti scende, le entrate no', round(m1['c'], 2) == round(m0['c'] - 90 - 40, 2) and round(m1['t']['inc'], 2) == round(m0['t']['inc'] - 130, 2) and round(m1['t']['out'], 2) == round(m0['t']['out'] - 130, 2), (m0, m1['t'], m1['c']))
+    check('Rimborso: regola imparata per gli altri bonifici dello stesso amico', m1['y']['cat'] == 'Ristoranti' and S(pg, "autoCat('Transfer From Luca Neri', 25)") == 'Ristoranti')
+    check('Rimborso: regola non usata per le spese automatiche di altri', S(pg, "autoCat('Transfer From Sconosciuto', 25)") == 'Altre entrate')
+    pg.evaluate("fM='2026-05';go('movimenti')"); settle(pg, 400)
+    row = pg.inner_text('#txlist')
+    check('Rimborso nella lista: segnato come rimborso, con il +', 'rimborso' in row and '+90' in row.replace('\u00a0', ''), row[:300])
+    q = S(pg, "EN.runQuery(EN.sanitizeSpec({queries:[{id:'a',type:'uscite',categories:['Ristoranti'],from:'2026-05-01',to:'2026-05-31'}]},{categories:ALL_CATS(),accounts:[]}).queries[0],askCtx()).value")
+    check("Rimborso anche per l'Occhio: spese di Ristoranti al netto", round(q, 2) == round(m1['c'], 2), (q, m1['c']))
 
     # ---- chart labels keep their size on a wide screen ----
     S(pg, """(()=>{const m=lastMonths(13);S.tx=m.map((k,i)=>({id:'s'+i,date:k+'-05',amount:-(100+i*20),cat:'Spesa',accountId:'fin',note:'Coop'}));save()})()""")

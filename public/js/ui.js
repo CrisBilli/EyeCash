@@ -266,9 +266,9 @@ function funFact() {
   const by = {};
   let bar = 0;
   for (const t of S.tx) {
-    if (t.date < since || t.amount >= 0 || isNeutral(t.cat)) continue;
-    by[t.cat] = (by[t.cat] || 0) - t.amount;
-    if (/\b(bar|caff[eè])\b/i.test(t.note || '')) bar++;
+    if (t.date < since || !spendAmt(t)) continue;
+    by[t.cat] = (by[t.cat] || 0) + spendAmt(t);
+    if (t.amount < 0 && /\b(bar|caff[eè])\b/i.test(t.note || '')) bar++;
   }
   const F = [
     ['Ristoranti', '', 8, 'pizze margherita', '#fff1e6'],
@@ -313,8 +313,7 @@ function budgetCard(cs, k) {
     r = spent / tot,
     perDay = Math.max(0, (tot - spent) / left);
   const cum = Array(dim).fill(0);
-  for (const t of S.tx)
-    if (ym(t.date) === k && t.amount < 0 && cats.has(t.cat)) cum[+t.date.slice(8) - 1] -= t.amount;
+  for (const t of S.tx) if (ym(t.date) === k && cats.has(t.cat)) cum[+t.date.slice(8) - 1] += spendAmt(t);
   for (let i = 1; i < dim; i++) cum[i] += cum[i - 1];
   const W = innerWidth < 820 ? 360 : 480,
     H = 140,
@@ -548,9 +547,7 @@ const daysIn = k => {
 function daily(k, sign) {
   const n = daysIn(k),
     a = Array(n).fill(0);
-  for (const t of S.tx)
-    if (ym(t.date) === k && !isNeutral(t.cat) && (sign < 0 ? t.amount < 0 : t.amount > 0))
-      a[+t.date.slice(8) - 1] += Math.abs(t.amount);
+  for (const t of S.tx) if (ym(t.date) === k) a[+t.date.slice(8) - 1] += sign < 0 ? spendAmt(t) : incAmt(t);
   return a;
 }
 function netAt(k) {
@@ -698,7 +695,7 @@ function heatmap(weeks = 18) {
   const start = new Date(end);
   start.setDate(start.getDate() - ((end.getDay() + 6) % 7) - 7 * (weeks - 1));
   const map = {};
-  for (const t of S.tx) if (t.amount < 0) map[t.date] = (map[t.date] || 0) - t.amount;
+  for (const t of S.tx) if (spendAmt(t)) map[t.date] = (map[t.date] || 0) + spendAmt(t);
   const vals = Object.values(map)
     .filter(v => v > 0)
     .sort((a, b) => a - b);

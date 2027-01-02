@@ -80,6 +80,8 @@ Anche l'estratto CSV di **Revolut** (in italiano o in inglese) viene riconosciut
 
 Le altre banche passano dal riconoscimento automatico delle colonne. Se un formato non viene riconosciuto, l'AI lo impara una volta guardando poche righe con gli importi mascherati. Prima di salvare vedi sempre un'anteprima con i movimenti nuovi e quelli che avevi già segnato a mano.
 
+**Rimborsi (la parte degli amici, i resi).** Se paghi tu la cena per tutti e poi gli amici ti mandano la loro parte, apri il loro bonifico e scegli **Rimborso** con la categoria della spesa, per esempio *Ristoranti*. Quei soldi riducono la spesa di *Ristoranti* e non contano come entrata, così vedi quanto hai speso davvero per te. Vale anche per un reso di un negozio. L'app impara la scelta: i bonifici successivi dello stesso amico diventano rimborsi della stessa categoria, anche alle prossime importazioni. Nel report c'è il totale dei rimborsi ricevuti.
+
 Tutti i dettagli sono in [IMPORT.md](IMPORT.md) (in inglese).
 
 ## 5b. Report per te o per il consulente

@@ -14,7 +14,7 @@ function statusChip(used, limit) {
 }
 function txRow(t) {
   const pos = t.amount > 0 && !isNeutral(t.cat);
-  return `<div class="row" data-act="edit-tx" data-id="${t.id}">${catAv(t.cat)}<div class="main"><div class="t1">${esc(t.note || t.cat)}</div><div class="t2">${esc(t.cat)} · ${esc(transferLabel(t) || accName(t.accountId))}${t.cat === 'Giroconti' && !t.pair && !t.ext ? ' · <span style="color:var(--warn)">solo su questo conto</span>' : ''}${t.recId ? ' · <span style="color:#8fb0ff">auto</span>' : ''}${t.src === 'claude' ? ' · <span style="color:#c4b5fd">da Claude</span>' : ''}</div></div><div class="amt num ${pos ? 'up' : isNeutral(t.cat) ? '' : 'down'}" ${isNeutral(t.cat) ? 'style="color:var(--mut)"' : ''}>${pos ? '+' : ''}${eur(t.amount)}</div></div>`;
+  return `<div class="row" data-act="edit-tx" data-id="${t.id}">${catAv(t.cat)}<div class="main"><div class="t1">${esc(t.note || t.cat)}</div><div class="t2">${esc(t.cat)}${isRefund(t) ? ' · <span class="up">rimborso</span>' : ''} · ${esc(transferLabel(t) || accName(t.accountId))}${t.cat === 'Giroconti' && !t.pair && !t.ext ? ' · <span style="color:var(--warn)">solo su questo conto</span>' : ''}${t.recId ? ' · <span style="color:#8fb0ff">auto</span>' : ''}${t.src === 'claude' ? ' · <span style="color:#c4b5fd">da Claude</span>' : ''}</div></div><div class="amt num ${pos ? 'up' : isNeutral(t.cat) ? '' : 'down'}" ${isNeutral(t.cat) ? 'style="color:var(--mut)"' : ''}>${pos ? '+' : ''}${eur(t.amount)}</div></div>`;
 }
 
 const mLow = k => (LANG === 'it' ? ymLabel(k).toLowerCase() : ymLabel(k));
@@ -39,7 +39,7 @@ function vHome() {
   const bud = Object.entries(S.budgets).filter(([, v]) => v > 0);
   const nets = lastMonths(6).map(netAt);
   const netD = nets[0] ? (net - nets[0]) / Math.abs(nets[0]) : 0;
-  const dOut = daily(k, -1),
+  const dOut = daily(k, -1).map(v => Math.max(0, v)),
     dT = +today().slice(8) - 1;
   const sav = savingsBars(12);
   const pm = monthInText(MESIL[+prev.slice(5) - 1]);
@@ -169,10 +169,11 @@ function filteredTx() {
 function txSumHTML() {
   const k = fM || today().slice(0, 7),
     arr = filteredTx().filter(t => ym(t.date) === k && !isNeutral(t.cat));
-  const out = arr.reduce((s, t) => s + (t.amount < 0 ? -t.amount : 0), 0),
-    inc = arr.reduce((s, t) => s + (t.amount > 0 ? t.amount : 0), 0);
+  const out = arr.reduce((s, t) => s + spendAmt(t), 0),
+    inc = arr.reduce((s, t) => s + incAmt(t), 0);
   const d = Array(daysIn(k)).fill(0);
-  for (const t of arr) if (t.amount < 0) d[+t.date.slice(8) - 1] -= t.amount;
+  for (const t of arr) d[+t.date.slice(8) - 1] += spendAmt(t);
+  for (let i = 0; i < d.length; i++) d[i] = Math.max(0, d[i]); // a day with only refunds shows no bar
   const isCur = k === today().slice(0, 7);
   return `<div class="txsum-h"><div><div class="lbl">Uscite · ${ymLabel(k)}${fC ? ' · ' + esc(fC) : ''}</div><div class="big num">${eur(out)}</div></div><div class="txin"><div class="lbl">Entrate</div><div class="num up">+${eur0(inc)}</div></div></div>${dayBars(d, { today: isCur ? +today().slice(8) - 1 : -1, h: 96, c1: '#60A5FA', c2: '#2563EB' })}`;
 }
@@ -187,7 +188,7 @@ function txListHTML() {
   let inc = 0,
     out = 0,
     neu = 0;
-  arr.forEach(t => (isNeutral(t.cat) ? neu++ : t.amount > 0 ? (inc += t.amount) : (out -= t.amount)));
+  arr.forEach(t => (isNeutral(t.cat) ? neu++ : ((inc += incAmt(t)), (out += spendAmt(t)))));
   let h = `<div class="hint" style="padding:0 4px 6px">${arr.length} movimenti · <span class="up">+${eur(inc)}</span> · <span>−${eur(out)}</span>${neu ? ` · ${neu} giroconti/investimenti esclusi dai totali` : ''}</div>`,
     last = '';
   const dayTot = {};
@@ -430,16 +431,17 @@ function statAgg(months) {
   for (const t of S.tx) {
     const k = ym(t.date);
     if (!set.has(k) || isNeutral(t.cat)) continue;
-    if (t.amount > 0) {
+    if (isInCat(t.cat)) {
       inc += t.amount;
       byM[k].inc += t.amount;
       continue;
     }
-    const v = -t.amount;
+    const v = spendAmt(t); // a refund is negative: it lowers its category
     out += v;
     byM[k].out += v;
     cat[t.cat] = (cat[t.cat] || 0) + v;
     (catM[t.cat] = catM[t.cat] || {})[k] = (catM[t.cat][k] || 0) + v;
+    if (v <= 0) continue; // money back is not a place where you spend
     const d = new Date(t.date + 'T12:00:00');
     wd[(d.getDay() + 6) % 7] += v;
     const nm =
@@ -539,8 +541,8 @@ function vStats() {
     const y = t.date.slice(0, 4);
     const o = (years[y] = years[y] || { inc: 0, out: 0, m: new Set() });
     o.m.add(ym(t.date));
-    if (t.amount > 0) o.inc += t.amount;
-    else o.out -= t.amount;
+    o.inc += incAmt(t);
+    o.out += spendAmt(t);
   }
   const ys = Object.keys(years).sort().reverse();
   const kpi = (l, v, prev, cls = '') =>

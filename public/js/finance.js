@@ -30,9 +30,9 @@ function monthTot(k) {
   let inc = 0,
     out = 0;
   for (const t of S.tx)
-    if (ym(t.date) === k && !isNeutral(t.cat)) {
-      if (t.amount > 0) inc += t.amount;
-      else out -= t.amount;
+    if (ym(t.date) === k) {
+      inc += incAmt(t);
+      out += spendAmt(t);
     }
   return { inc, out };
 }
@@ -47,8 +47,7 @@ function lastMonths(n) {
 }
 function catSpend(k) {
   const m = {};
-  for (const t of S.tx)
-    if (ym(t.date) === k && t.amount < 0 && !isNeutral(t.cat)) m[t.cat] = (m[t.cat] || 0) - t.amount;
+  for (const t of S.tx) if (ym(t.date) === k && spendAmt(t)) m[t.cat] = (m[t.cat] || 0) + spendAmt(t);
   return m;
 }
 const accName = id => (S.accounts.find(a => a.id === id) || {}).name || '—';
@@ -152,9 +151,7 @@ function forecastEnd() {
   }
   const from = ds(new Date(Date.now() - 60 * 864e5));
   let varOut = 0;
-  for (const t of S.tx)
-    if (t.amount < 0 && !t.recId && !isNeutral(t.cat) && t.date >= from && t.date <= today())
-      varOut -= t.amount;
+  for (const t of S.tx) if (!t.recId && t.date >= from && t.date <= today()) varOut += spendAmt(t);
   const daily = varOut / 60,
     variable = daily * dLeft;
   let salary = 0;
