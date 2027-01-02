@@ -42,7 +42,7 @@ docker compose exec ollama ollama pull qwen3:8b
 AI_PROVIDER=ollama
 OLLAMA_URL=http://ollama:11434
 AI_MODEL=qwen3:8b
-docker compose up -d
+docker compose up -d --force-recreate eyecash   # .env is read only when the container is created
 ```
 
 Models are stored in `./ollama/` (ignored by git).

@@ -44,6 +44,8 @@ chmod 600 .env .env.bak-* 2>/dev/null || true
 unset K
 
 docker compose $PROFILE up -d --remove-orphans >/dev/null
+# .env is read only when the container is created: recreate it, or the new settings are ignored
+docker compose up -d --no-deps --force-recreate eyecash >/dev/null
 if [ "$C" = "1" ]; then
   echo "Downloading the model $M (a few GB, only the first time)…"
   docker compose exec -T ollama ollama pull "$M"

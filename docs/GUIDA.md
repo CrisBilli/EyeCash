@@ -203,6 +203,7 @@ In pi√π, quando passi a un'altra app il contenuto di EyeCash viene sfocato, cos√
 ## 10. Manutenzione
 - Log: `docker compose logs -f eyecash`
 - Riavvio: `docker compose restart`
+- Dopo aver cambiato il file `.env` a mano: `docker compose up -d --force-recreate eyecash`. Un semplice riavvio non rilegge le impostazioni.
 - Password dimenticata: non si recupera. `docker compose exec eyecash node server.js reset --yes` cancella tutto. Poi puoi ripristinare un backup e reimpostare **la stessa password di allora**.
 
 ## Installazioni precedenti alla versione pubblica
