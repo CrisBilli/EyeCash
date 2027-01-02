@@ -1,5 +1,9 @@
 # EyeCash · Novità
 
+## 1.6.1
+- **Torta del portafoglio:** in *Investimenti* la torta ora mostra il peso di ogni titolo. Prima raggruppava per tipo di strumento, e con soli ETF veniva un unico colore. Con il selettore *Titoli · Classi · Tipo* cambi vista, e ogni posizione della lista prende il colore della sua fetta.
+- **Report:** la sezione Investimenti ha la torta con i pesi di ogni titolo e una tabella con valore, peso e, se l'hai impostato, l'obiettivo di allocazione. Esce anche nel PDF e nella versione *Solo sintesi*.
+
 ## 1.6.0
 - **Fondo pensione:** in *Patrimonio* c'è una nuova sezione. Inserisci quote e valore quota, oppure il valore dell'estratto conto. Per aggiornarlo basta cambiare il valore quota, e l'app tiene lo storico. Con il versato vedi il guadagno; con i contributi annui, l'anno di iscrizione e l'età in cui lo userai, vedi una stima in euro di oggi, al netto della tassa sul capitale (dal 15% fino al 9%).
 - Il fondo conta nel patrimonio netto (segnato come vincolato), nel report e nei dati che l'Occhio può leggere.

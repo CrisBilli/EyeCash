@@ -376,6 +376,10 @@ const ACTIONS = {
     invTab = el.dataset.k;
     renderView();
   },
+  'inv-ring': ({ el }) => {
+    invRing = el.dataset.k;
+    renderView();
+  },
   'st-per': ({ el }) => {
     stPer = el.dataset.k;
     renderView();

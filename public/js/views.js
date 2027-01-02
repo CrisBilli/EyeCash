@@ -221,7 +221,26 @@ function vTx() {
   <div class="card"><div class="list" id="txlist">${txListHTML()}</div></div>`;
 }
 
-const INVCOL = ['#34D399', '#60A5FA', '#FBBF24', '#A78BFA', '#FB7185'];
+const INVCOL = ['#34D399', '#60A5FA', '#FBBF24', '#A78BFA', '#FB7185', '#22D3EE', '#94A3B8'];
+let invRing = 'hold'; // portfolio ring: by holding, asset class or instrument type
+/** Slices of the portfolio (max 6: the 5 biggest and "Altri"), by holding, asset class or type. */
+function invSlices(HS, by) {
+  const g = {};
+  for (const h of HS) {
+    const k = by === 'cls' ? clsLabel(hCls(h)) : by === 'type' ? h.type || 'Altro' : h.ticker || h.name;
+    g[k] = (g[k] || 0) + h.qty * h.price;
+  }
+  let parts = Object.entries(g)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1]);
+  if (parts.length > 6)
+    parts = [...parts.slice(0, 5), [t('Altri'), parts.slice(5).reduce((s, p) => s + p[1], 0)]];
+  return parts.map(([n, v], i) => ({
+    n,
+    v,
+    c: i === 5 && parts.length === 6 && n === t('Altri') ? INVCOL[6] : INVCOL[i]
+  }));
+}
 function vInv() {
   if (invTab === 'hist') return invTabs() + vInvHist();
   if (invTab === 'alloc') return invTabs() + vAlloc();
@@ -232,20 +251,26 @@ function vInvPos() {
   const HS = hsScope(),
     iv = HS.reduce((s, h) => s + h.qty * h.price, 0),
     ic = HS.reduce((s, h) => s + h.qty * h.avg, 0);
-  const by = {};
-  HS.forEach(h => (by[h.type] = (by[h.type] || 0) + h.qty * h.price));
-  let parts = Object.entries(by).sort((a, b) => b[1] - a[1]);
-  if (parts.length > 5) {
-    const o = parts.slice(4).reduce((s, p) => s + p[1], 0);
-    parts = [...parts.slice(0, 4), ['Altro', o]];
-  }
-  parts = parts.map(([n, v], i) => ({ n, v, c: INVCOL[i] }));
-  const tc = Object.fromEntries(parts.map(p => [p.n, p.c]));
+  const parts = invSlices(HS, invRing);
+  // each position takes the colour of its slice in the ring
+  const sliceKey = h =>
+    invRing === 'cls' ? clsLabel(hCls(h)) : invRing === 'type' ? h.type || 'Altro' : h.ticker || h.name;
+  const colOf = h => (parts.find(p => p.n === sliceKey(h)) || {}).c || INVCOL[6];
+  const ringSeg = `<div class="seg noprint" style="margin:0">${[
+    ['hold', 'Titoli'],
+    ['cls', 'Classi'],
+    ['type', 'Tipo']
+  ]
+    .map(
+      ([k, l]) =>
+        `<button type="button" class="${invRing === k ? 'on' : ''}" data-act="inv-ring" data-k="${k}">${l}</button>`
+    )
+    .join('')}</div>`;
   const gain = iv - ic;
   const st = (ic2, c, l, d, v, cls = '') =>
     `<div class="row" style="cursor:default">${tile(ic2, c)}<div class="main"><div class="t1">${l}</div><div class="t2">${d}</div></div><div class="amt num ${cls}">${v}</div></div>`;
   return `<div class="grid g21 sens">
-    <div class="card"><div class="card-h"><div><h3>Portafoglio</h3><div class="hint">${HS.length === 1 ? '1 posizione' : HS.length + ' posizioni'} · per tipo di strumento</div></div></div>
+    <div class="card"><div class="card-h"><div><h3>Portafoglio</h3><div class="hint">${HS.length === 1 ? '1 posizione' : HS.length + ' posizioni'} · ${invRing === 'cls' ? 'per classe di attivo' : invRing === 'type' ? 'per tipo di strumento' : 'peso di ogni titolo'}</div></div>${HS.length > 1 ? ringSeg : ''}</div>
       ${
         parts.length
           ? `<div class="ringwrap">${spendRing(
@@ -273,7 +298,7 @@ function vInvPos() {
                 const v = h.qty * h.price,
                   c = h.qty * h.avg,
                   pl = c ? (v - c) / c : 0;
-                return `<div class="row" data-act="${h.pending || h.qErr ? 'q-review' : 'edit-hold'}" data-id="${h.id}"><div class="av tick" style="--c:${tc[h.type] || tc.Altro || '#94A3B8'}">${esc(h.ticker.slice(0, 4))}</div><div class="main"><div class="t1">${esc(h.name)} ${quoteBadge(h)}</div><div class="t2 num">${String(h.qty).replace('.', DEC)} × ${eur(h.price)}</div><div class="t2">${quoteLine(h)}</div>${invPf == null && pfs().length ? `<div class="t2">📁 ${esc(pfName(h.pf || ''))}</div>` : ''}</div><div style="text-align:right"><div class="amt num">${eur(v)}</div><span class="chip ${pl >= 0 ? 'c-good' : 'c-crit'}" style="margin-top:3px">${pl >= 0 ? '▲' : '▼'} ${pct(pl)}</span></div></div>`;
+                return `<div class="row" data-act="${h.pending || h.qErr ? 'q-review' : 'edit-hold'}" data-id="${h.id}"><div class="av tick" style="--c:${colOf(h)}">${esc(h.ticker.slice(0, 4))}</div><div class="main"><div class="t1">${esc(h.name)} ${quoteBadge(h)}</div><div class="t2 num">${String(h.qty).replace('.', DEC)} × ${eur(h.price)}</div><div class="t2">${quoteLine(h)}</div>${invPf == null && pfs().length ? `<div class="t2">📁 ${esc(pfName(h.pf || ''))}</div>` : ''}</div><div style="text-align:right"><div class="amt num">${eur(v)}</div><span class="chip ${pl >= 0 ? 'c-good' : 'c-crit'}" style="margin-top:3px">${pl >= 0 ? '▲' : '▼'} ${pct(pl)}</span></div></div>`;
               })
               .join('')
           : '<div class="empty">Aggiungi la tua prima posizione</div>'

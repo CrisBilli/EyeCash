@@ -470,20 +470,46 @@ function repTopExpenses(D) {
 
 function repInvestments(D) {
   if (!D.investments) return '';
+  const T = S.target || {};
+  // target weights, when set: per holding (all portfolios) or per asset class
+  const W = T.mode === 'class' ? {} : (T.aw || {}).all || {};
+  const hasW = Object.values(W).some(v => +v > 0);
+  const CW = hasW ? {} : T.weights || {};
+  const hasCW = Object.values(CW).some(v => +v > 0);
+  const tot = D.investments;
+  const sl = invSlices(D.hs, 'hold');
+  const colOf = h => (sl.find(p => p.n === (h.ticker || h.name)) || {}).c || INVCOL[6];
+  const pctS = v => (Math.round(v * 10) / 10).toString().replace('.', DEC) + '%';
+  const hs = D.hs.filter(h => h.qty * h.price > 0).sort((a, b) => b.qty * b.price - a.qty * a.price);
+  const hRows = hs
+    .map(h => {
+      const v = h.qty * h.price,
+        w = (v / tot) * 100,
+        tw = +W[h.id] || 0;
+      return `<tr><td><span class="dot" style="background:${colOf(h)}"></span>${esc(h.name)}${h.ticker ? ` <span class="hint">${esc(h.ticker)}</span>` : ''}</td><td class="r num">${eur0(v)}</td><td class="r num">${pctS(w)}</td>${hasW ? `<td class="r num hide-m">${tw ? pctS(tw) : '—'}</td>` : ''}</tr>`;
+    })
+    .join('');
   const by = {};
   for (const h of D.hs) by[hCls(h)] = (by[hCls(h)] || 0) + h.qty * h.price;
   const cost = invCost(),
-    gain = D.investments - cost;
+    gain = tot - cost;
   const rows = Object.entries(by)
     .sort((a, b) => b[1] - a[1])
     .map(
       ([k, v]) =>
-        `<tr><td>${esc(clsLabel(k))}</td><td class="r num">${eur0(v)}</td><td class="r num">${Math.round((v / D.investments) * 100)}%</td></tr>`
+        `<tr><td>${esc(clsLabel(k))}</td><td class="r num">${eur0(v)}</td><td class="r num">${Math.round((v / tot) * 100)}%</td>${hasCW ? `<td class="r num hide-m">${+CW[k] ? Math.round(+CW[k]) + '%' : '—'}</td>` : ''}</tr>`
     )
     .join('');
+  const ring = `<div class="ringwrap" style="width:170px;height:170px;margin:6px auto 12px">${spendRing(
+    sl.map(p => ({ c: p.n, v: p.v, col: p.c })),
+    tot,
+    170
+  )}<div class="ringmid"><div class="lbl">Valore</div><div class="big num" style="font-size:22px">${eur0(tot)}</div></div></div>`;
   return `<div class="card rep-sec"><h3>Investimenti</h3>
-    <div class="hint" style="margin-bottom:8px">Valore ${eur0(D.investments)} · prezzo di carico ${eur0(cost)} · <span class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : ''}${eur0(gain)}</span></div>
-    <table class="tbl"><thead><tr><th>Classe</th><th class="r">Valore</th><th class="r">Peso</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="hint" style="margin-bottom:8px">Valore ${eur0(tot)} · prezzo di carico ${eur0(cost)} · <span class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : ''}${eur0(gain)}</span></div>
+    ${ring}
+    <table class="tbl"><thead><tr><th>Titolo</th><th class="r">Valore</th><th class="r">Peso</th>${hasW ? '<th class="r hide-m">Obiettivo</th>' : ''}</tr></thead><tbody>${hRows}</tbody></table>
+    <table class="tbl" style="margin-top:10px"><thead><tr><th>Classe</th><th class="r">Valore</th><th class="r">Peso</th>${hasCW ? '<th class="r hide-m">Obiettivo</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function repTransactions(D) {
