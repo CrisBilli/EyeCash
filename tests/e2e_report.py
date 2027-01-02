@@ -80,6 +80,23 @@ with sync_playwright() as p:
     pg.evaluate("REP.detail='summary';go('report')"); pg.wait_for_timeout(300)
     vs7 = pg.inner_text('.report')
     check('730 in «Solo sintesi»: totali sì, elenco no', 'Detrazione totale stimata' in vs7 and 'Clinica veterinaria' not in vs7)
+    # portfolio ring: weights of each holding, with the target when set, in the report and in the app
+    pg.evaluate("""(()=>{const hs=[...S.holdings].sort((a,b)=>b.qty*b.price-a.qty*a.price);const w={};hs.forEach((h,i)=>w[h.id]=i?10:60);
+      S.target={mode:'asset',aw:{all:w}};REP.detail='summary';go('report')})()"""); pg.wait_for_timeout(400)
+    inv = pg.locator('.rep-sec', has=pg.locator('svg.ring'))
+    arcs = inv.locator('svg.ring .ringarcs circle').count()
+    nh = pg.evaluate("S.holdings.filter(h=>h.qty*h.price>0).length")
+    check('Report: torta del portafoglio con un arco per titolo', arcs == min(nh, 6) and arcs >= 2, (arcs, nh))
+    it = inv.inner_text()
+    top = pg.evaluate("(()=>{const h=[...S.holdings].sort((a,b)=>b.qty*b.price-a.qty*a.price)[0];return h.name})()")
+    check('Report: pesi e obiettivo per titolo', 'Obiettivo' in it and top in it and '60%' in it, it[:200].replace('\n', ' | '))
+    pg.evaluate("go('investimenti')"); pg.wait_for_timeout(400)
+    ring = pg.locator('.card', has_text='Portafoglio').first
+    check('App: la torta mostra i titoli', 'peso di ogni titolo' in ring.inner_text() and ring.locator('svg.ring .ringarcs circle').count() == min(nh, 6))
+    pg.click('[data-act=inv-ring][data-k=cls]'); pg.wait_for_timeout(300)
+    ncls = pg.evaluate("new Set(S.holdings.filter(h=>h.qty*h.price>0).map(h=>hCls(h))).size")
+    check('App: la torta si può vedere per classe', 'per classe di attivo' in ring.inner_text() and ring.locator('svg.ring .ringarcs circle').count() == ncls)
+    pg.click('[data-act=inv-ring][data-k=hold]'); pg.evaluate("delete S.target;REP.detail='full';go('report')"); pg.wait_for_timeout(300)
     pg.emulate_media(media='print')
     # on paper every big number must be dark, readable text (the dark theme draws them as a white gradient)
     ink = pg.evaluate("""[...document.querySelectorAll('.report .kpi .val:not(.up):not(.down), .report .hval')].map(e=>{const c=getComputedStyle(e);
