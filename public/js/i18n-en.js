@@ -1305,6 +1305,10 @@ I18N.en = {
   Ricorrenti: 'Recurring',
   'Ricorrenti rilevati': 'Recurring items found',
   'Riformula la domanda.': 'Please rephrase the question.',
+  'Rimborsi ricevuti: {0} in {1} movimenti (la parte degli amici, resi). Non sono entrate: sono già tolti dalle spese delle loro categorie.':
+    'Refunds received: {0} in {1} transactions (friends’ shares, returns). They are not income: they are already taken off the spending of their categories.',
+  rimborso: 'refund',
+  Rimborso: 'Refund',
   'Rimuovile (vendute)': 'Remove them (sold)',
   'Ripeti la password': 'Repeat the password',
   'Ripristina backup': 'Restore backup',
@@ -1439,6 +1443,8 @@ I18N.en = {
   'Situazione oggi': "Today's situation",
   'Soldi che si sono spostati ma non sono né guadagnati né spesi.':
     'Money that moved but was neither earned nor spent.',
+  'Soldi che ti tornano per una spesa: la parte di un amico, un reso. Scegli la categoria della spesa: la riducono, non contano come entrata.':
+    'Money you get back for an expense: a friend’s share, a return. Pick the expense’s category: it lowers that spending and does not count as income.',
   'Soldi da versare subito': 'Money needed upfront',
   'solo Anthropic': 'Anthropic only',
   "Solo con un modello AI locale (Ollama sul tuo server o in rete): invia la conversazione e i risultati dei calcoli sui tuoi dati, che restano in casa. Con un'AI esterna il server la rifiuta.":

@@ -960,3 +960,30 @@ test('730: franchigia, 19% e tetto veterinario', () => {
   assert.equal(r.vetDed, 79.97);
   assert.equal(E.tax730([{ amount: -100, ded: 'san' }]).sanDed, 0);
 });
+
+test('rimborsi: la parte degli amici riduce la spesa della categoria, non conta come entrata', () => {
+  const Q = o => E.sanitizeSpec({ queries: [{ id: 'a', ...o }] }, ALLOWED).queries[0];
+  const C = {
+    ...CTX,
+    income: ['Stipendio', 'Altre entrate'],
+    tx: [
+      ...CTX.tx,
+      { date: '2026-01-06', amount: 20, cat: 'Ristoranti', note: 'Transfer From Luca', accountId: 'c2' }
+    ]
+  };
+  // Ristoranti: 50 + 30 − 20 di rimborso
+  assert.equal(E.runQuery(Q({ type: 'uscite', categories: ['Ristoranti'] }), C).value, 60);
+  assert.equal(E.runQuery(Q({ type: 'entrate' }), C).value, 2000);
+  // the refund is not a purchase: not counted, not the smallest expense
+  assert.equal(
+    E.runQuery(Q({ measure: 'conteggio', type: 'uscite', categories: ['Ristoranti'] }), C).value,
+    2
+  );
+  assert.equal(E.runQuery(Q({ measure: 'minimo', type: 'uscite', categories: ['Ristoranti'] }), C).value, 30);
+  // without the income list the old sign rule still applies
+  assert.equal(E.runQuery(Q({ type: 'entrate' }), { ...C, income: undefined }).value, 2020);
+  const opt = { neutral: ['Giroconti'], income: ['Stipendio', 'Altre entrate'] };
+  const agg = E.txAggregate(C.tx, { category: 'Ristoranti' }, opt);
+  assert.equal(agg.total, 60);
+  assert.equal(E.txFilter(C.tx, { kind: 'income' }, opt).length, 1);
+});

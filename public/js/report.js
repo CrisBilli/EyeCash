@@ -276,8 +276,13 @@ function repCategories(P, D) {
 
 /** Income by category, and the salary month by month: average, number of payments, highest month. */
 function repIncome(P, D) {
-  const inc = D.tx.filter(x => x.amount > 0 && !isNeutral(x.cat));
-  if (!inc.length) return '';
+  const inc = D.tx.filter(x => incAmt(x) > 0);
+  const refunds = D.tx.filter(isRefund);
+  const back = refunds.reduce((s, x) => s + x.amount, 0);
+  const refundNote = refunds.length
+    ? `<div class="hint" style="margin-top:8px">${t('Rimborsi ricevuti: {0} in {1} movimenti (la parte degli amici, resi). Non sono entrate: sono già tolti dalle spese delle loro categorie.', [eur(back), refunds.length])}</div>`
+    : '';
+  if (!inc.length) return refundNote ? `<div class="card rep-sec"><h3>Entrate</h3>${refundNote}</div>` : '';
   const byCat = {};
   for (const x of inc) byCat[x.cat] = (byCat[x.cat] || 0) + x.amount;
   const n = Math.max(1, D.tot.filter(x => x.inc > 0 || x.out > 0).length);
@@ -305,7 +310,7 @@ function repIncome(P, D) {
     </div>`;
   }
   return `<div class="card rep-sec"><h3>Entrate</h3>
-    <table class="tbl"><thead><tr><th>Fonte</th><th class="r">Totale</th><th class="r hide-m">%</th><th class="r">Al mese</th></tr></thead><tbody>${rows}</tbody></table>${salary}</div>`;
+    <table class="tbl"><thead><tr><th>Fonte</th><th class="r">Totale</th><th class="r hide-m">%</th><th class="r">Al mese</th></tr></thead><tbody>${rows}</tbody></table>${refundNote}${salary}</div>`;
 }
 
 /** Income from work (salary and freelance) year by year, over all the data: is it growing, and by how much. */

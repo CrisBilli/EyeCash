@@ -1,5 +1,10 @@
 # EyeCash · Novità
 
+## 1.5.9
+- **Rimborsi:** nel movimento c'è una nuova scelta, *Rimborso*, accanto a Uscita, Entrata e Trasferimento. È per i soldi che ti tornano per una spesa: la parte degli amici di una cena pagata da te, un reso, uno sconto sul canone. Scegli la categoria della spesa: il rimborso la riduce e non conta più come entrata. Prima spese ed entrate risultavano entrambe gonfiate. I rimborsi valgono ovunque: statistiche, budget, report, FIRE, domande all'Occhio. Nella lista sono segnati come "rimborso" e il report mostra il totale ricevuto.
+- **Regole:** quando segni come rimborso il bonifico di un amico, l'app lo ricorda. I bonifici successivi dello stesso amico, anche importati, diventano rimborsi della stessa categoria. Le regole automatiche dell'app invece non creano mai rimborsi da sole.
+- La mappa dei giorni di spesa conta solo le spese, non più giroconti e investimenti.
+
 ## 1.5.8
 - **Giroconto verso un conto già importato:** se trasformi in giroconto una spesa scritta a mano (per esempio un bonifico a Revolut segnato come "Assicurazione auto") e scegli come conto di arrivo un conto di cui hai già importato l'estratto, l'app collega la ricarica che c'è già (stesso importo, date vicine) invece di crearne una seconda. Prima il saldo di arrivo risultava più alto e la spesa contava due volte.
 - **Categorie:** riconosciuti altri esercenti frequenti negli estratti (carburante e gomme, GetYourGuide, traghetti, rifugi e Gasthaus, TradingView, AliExpress e Alipay). Per applicarle ai movimenti già importati usa *Impostazioni → Ricategorizza i movimenti in "Altro"*.

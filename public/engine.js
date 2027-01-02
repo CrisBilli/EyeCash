@@ -853,7 +853,8 @@
     if (!queries.length && !clarify) return null;
     return { title, queries, answer, chart: ch, clarify };
   }
-  /* ctx: {tx:[{date,amount,cat,note,accountId}], neutral:[cat], accAlias:{alias:id}, accName:{id:name}, holdings:[{name,cls,pf,value,cost}], today} */
+  /* ctx: {tx:[{date,amount,cat,note,accountId}], neutral:[cat], income:[cat], accAlias:{alias:id}, accName:{id:name}, holdings:[{name,cls,pf,value,cost}], today}
+   * With `income`, the category decides: money back in a spending category is a refund and lowers the spending. */
   function runQuery(q, ctx) {
     if (q.source === 'investimenti') {
       const rows = {};
@@ -881,6 +882,7 @@
       return finish(q, rows, n, null, q.measure === 'conteggio');
     }
     const neutral = new Set(ctx.neutral || []),
+      income = ctx.income ? new Set(ctx.income) : null,
       cats = new Set(q.categories),
       accs = new Set(q.accounts.map(a => ctx.accAlias[a]).filter(Boolean));
     const txt = q.text.toLowerCase();
@@ -905,10 +907,12 @@
         continue;
       let v;
       if (q.type === 'uscite') {
-        if (t.amount >= 0) continue;
+        if (income ? income.has(t.cat) : t.amount >= 0) continue;
         v = -t.amount;
+        // a refund lowers totals and monthly averages; it is not a purchase to count or rank
+        if (v <= 0 && q.measure !== 'totale' && q.measure !== 'media_mensile') continue;
       } else if (q.type === 'entrate') {
-        if (t.amount <= 0) continue;
+        if (income ? !income.has(t.cat) : t.amount <= 0) continue;
         v = t.amount;
       } else if (q.type === 'saldo') v = t.amount;
       else v = Math.abs(t.amount);
@@ -2069,7 +2073,7 @@
    * YYYY-MM), kind, amount range, weekday(s), account. Transfers and investments are excluded
    * unless asked for by category.
    */
-  function txFilter(tx, a = {}, { neutral = [], accountName = () => '' } = {}) {
+  function txFilter(tx, a = {}, { neutral = [], income = null, accountName = () => '' } = {}) {
     const txt = String(a.text || '').toLowerCase(),
       cat = String(a.category || '').toLowerCase(),
       acc = String(a.account || '').toLowerCase();
@@ -2091,8 +2095,9 @@
       if (acc && !String(accountName(t.accountId)).toLowerCase().includes(acc)) return false;
       if (from && t.date < from) return false;
       if (to && t.date > to) return false;
-      if (a.kind === 'expense' && t.amount >= 0) return false;
-      if (a.kind === 'income' && t.amount <= 0) return false;
+      // with the income categories known, a refund (money back in a spending category) stays with the spending
+      if (a.kind === 'expense' && (income ? income.includes(t.cat) : t.amount >= 0)) return false;
+      if (a.kind === 'income' && (income ? !income.includes(t.cat) : t.amount <= 0)) return false;
       const v = Math.abs(t.amount);
       if (a.min_amount != null && v < +a.min_amount) return false;
       if (a.max_amount != null && v > +a.max_amount) return false;
@@ -2122,7 +2127,8 @@
     for (const t of hit) {
       const k = key(t);
       const x = (groups[k] = groups[k] || { group: k, total: 0, count: 0 });
-      x.total += Math.abs(t.amount);
+      const kind = a.kind || 'expense';
+      x.total += kind === 'expense' ? -t.amount : kind === 'income' ? t.amount : Math.abs(t.amount);
       x.count++;
     }
     const days = hit.map(t => t.date).sort();
@@ -2141,7 +2147,11 @@
             ? WEEKDAYS.indexOf(x.group) - WEEKDAYS.indexOf(y.group)
             : y.total - x.total
       );
-    const total = hit.reduce((s, t) => s + Math.abs(t.amount), 0);
+    const kind0 = a.kind || 'expense';
+    const total = hit.reduce(
+      (s, t) => s + (kind0 === 'expense' ? -t.amount : kind0 === 'income' ? t.amount : Math.abs(t.amount)),
+      0
+    );
     return {
       kind: a.kind || 'expense',
       period: days.length ? days[0] + ' → ' + days[days.length - 1] : null,

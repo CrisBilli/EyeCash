@@ -26,6 +26,7 @@ function openForm(title, fields, onSave, onDel, extra = '') {
             return `<option value="${esc(val)}" ${val === f.v ? 'selected' : ''}>${esc(l)}</option>`;
           })
           .join('')}</select></div>`;
+      if (f.type === 'note') return `<div class="hint fld ${f.cls || ''}">${esc(f.text)}</div>`;
       if (f.type === 'textarea')
         return `<div class="fld"><label>${f.label}</label><textarea class="inp" name="${f.k}">${esc(f.v || '')}</textarea></div>`;
       return `<div class="fld"><label>${f.label}</label><input class="inp ${f.type === 'number' ? 'num' : ''}" name="${f.k}" type="${f.type === 'number' ? 'text' : f.type || 'text'}" ${f.type === 'number' ? 'inputmode="decimal"' : ''} value="${esc(f.v ?? '')}" ${f.ph ? `placeholder="${esc(f.ph)}"` : ''}></div>`;
@@ -161,7 +162,7 @@ function txForm(t, pre) {
       { date: today(), amount: 0, cat: 'Spesa', accountId: S.accounts[0]?.id, note: '' },
       pre || {}
     );
-  const kind = isNeutral(t.cat) ? 'tr' : t.amount > 0 ? 'in' : 'out';
+  const kind = isNeutral(t.cat) ? 'tr' : isRefund(t) ? 'rf' : t.amount > 0 ? 'in' : 'out';
   const peer = txPeer(t),
     other = peer ? peer.accountId : '';
   const from = isNew || t.amount < 0 ? t.accountId : other,
@@ -177,8 +178,14 @@ function txForm(t, pre) {
         options: [
           ['out', 'Uscita'],
           ['in', 'Entrata'],
+          ['rf', 'Rimborso'],
           ['tr', 'Trasferimento']
         ]
+      },
+      {
+        type: 'note',
+        text: 'Soldi che ti tornano per una spesa: la parte di un amico, un reso. Scegli la categoria della spesa: la riducono, non contano come entrata.',
+        cls: 'only-rf'
       },
       { k: 'amount', type: 'big', v: t.amount ? String(Math.abs(t.amount)).replace('.', DEC) : '' },
       {
@@ -187,7 +194,7 @@ function txForm(t, pre) {
         v: t.cat,
         kind,
         groups: [
-          ['out', OUT_CATS],
+          ['out rf', OUT_CATS],
           ['in', IN_CATS],
           ['tr', NEUTRAL_CATS]
         ]
@@ -215,13 +222,13 @@ function txForm(t, pre) {
       if (!a) return toast('Inserisci un importo');
       let cat = d.cat;
       if (isNew && !pre && cat === 'Spesa' && d.note) {
-        const ac = autoCat(d.note, d.kind === 'in' ? 1 : -1);
+        const ac = autoCat(d.note, d.kind === 'in' ? 1 : -1); // a refund takes a spending category
         if (ac !== 'Altro' && ac !== 'Altre entrate') cat = ac;
       }
       if (d.kind === 'tr' && !isNeutral(cat)) cat = 'Giroconti';
       if (d.kind !== 'tr' && isNeutral(cat)) cat = d.kind === 'in' ? 'Altre entrate' : 'Altro';
       if (d.kind === 'in' && !IN_CATS.includes(cat)) cat = 'Altre entrate';
-      if (d.kind === 'out' && !OUT_CATS.includes(cat)) cat = 'Altro';
+      if ((d.kind === 'out' || d.kind === 'rf') && !OUT_CATS.includes(cat)) cat = 'Altro';
       if (d.kind === 'tr') {
         if (!saveTransfer(t, isNew, d, a, cat)) return;
         save();
@@ -235,7 +242,7 @@ function txForm(t, pre) {
         );
       }
       const o = {
-        amount: d.kind === 'in' ? a : -a,
+        amount: d.kind === 'in' || d.kind === 'rf' ? a : -a,
         note: d.note.trim(),
         cat,
         accountId: d.accountId,

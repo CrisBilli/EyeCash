@@ -282,14 +282,14 @@ body.hidebal #balbtn{color:var(--tx2)}
 .cgrid button.on{color:var(--tx);font-weight:600}
 .cgrid button.on .cico{transform:scale(1.1);box-shadow:0 0 0 3px var(--panel),0 0 0 5.5px var(--c),0 8px 18px color-mix(in srgb,var(--c) 40%,transparent)}
 .cgrid button:not([data-k~=all]){display:none}
-.cgrid[data-kind=out] button[data-k~=out],.cgrid[data-kind=in] button[data-k~=in],.cgrid[data-kind=tr] button[data-k~=tr]{display:flex}
-#frm .only-tr{display:none}#frm[data-kind=tr] .only-tr{display:block}#frm[data-kind=tr] .not-tr{display:none}#frm .only-out{display:none}#frm[data-kind=out] .only-out{display:block}
+.cgrid[data-kind=out] button[data-k~=out],.cgrid[data-kind=in] button[data-k~=in],.cgrid[data-kind=tr] button[data-k~=tr],.cgrid[data-kind=rf] button[data-k~=rf]{display:flex}
+#frm .only-tr{display:none}#frm[data-kind=tr] .only-tr{display:block}#frm[data-kind=tr] .not-tr{display:none}#frm .only-out{display:none}#frm[data-kind=out] .only-out{display:block}#frm .only-rf{display:none}#frm[data-kind=rf] .only-rf{display:block}
 /* importo grande */
 .bigamt{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:6px 0 14px}
 .bigamt input{font-size:44px;font-weight:700;letter-spacing:-.03em;text-align:center;border:0;background:none;outline:none;width:100%;max-width:280px;color:var(--tx)}
 .bigamt input::placeholder{color:var(--line2)}
 .bigamt span{font-size:28px;font-weight:600;color:var(--mut)}
-#frm[data-kind=out] .bigamt input{color:var(--tx)}#frm[data-kind=in] .bigamt input{color:var(--pos)}
+#frm[data-kind=out] .bigamt input{color:var(--tx)}#frm[data-kind=in] .bigamt input,#frm[data-kind=rf] .bigamt input{color:var(--pos)}
 /* maniglia del foglio e intestazioni del giorno */
 .handle{display:none;width:42px;height:5px;border-radius:3px;background:var(--line2);margin:-8px auto 14px}
 @media (max-width:820px){.handle{display:block}}

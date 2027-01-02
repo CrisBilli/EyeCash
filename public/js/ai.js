@@ -313,6 +313,7 @@ function askCtx() {
   return {
     tx: S.tx,
     neutral: NEUTRAL_CATS,
+    income: IN_CATS,
     accAlias: al,
     accName: nm,
     today: today(),

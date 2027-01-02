@@ -122,7 +122,7 @@ const ACTIONS = {
         const p = txPeer(x);
         if (p) p.amount = -x.amount;
       }
-      if (m.patch.cat) x.cat = m.patch.cat;
+      if (m.patch.cat && catFits(m.patch.cat, x.amount)) x.cat = m.patch.cat;
       m.doneText = t('Corretto: {0} · {1} → {2}', [
         x.note || x.cat,
         before,
@@ -847,8 +847,8 @@ document.addEventListener('click', e => {
     if (g) {
       g.dataset.kind = b.dataset.val;
       const cur = g.querySelector('button.on');
-      if (!cur || cur.dataset.k !== b.dataset.val) {
-        const first = g.querySelector(`button[data-k="${b.dataset.val}"]`);
+      if (!cur || !cur.dataset.k.split(' ').includes(b.dataset.val)) {
+        const first = g.querySelector(`button[data-k~="${b.dataset.val}"]`);
         g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === first));
         g.nextElementSibling.value = first.dataset.c;
       }

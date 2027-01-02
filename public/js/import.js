@@ -689,7 +689,7 @@ function autoCat(desc, amt) {
   const s = ' ' + String(desc).toLowerCase() + ' ';
   const k = normKey(desc);
   const ur = (S && S.rules) || {};
-  if (k && ur[k] && signOk(ur[k], amt)) return ur[k];
+  if (k && ur[k] && catFits(ur[k], amt)) return ur[k]; // the user's own rules may also mark refunds
   if (isSelfTransfer(desc, amt)) return 'Giroconti';
   for (const [re, c] of RULES) {
     if (re.test(s)) {
