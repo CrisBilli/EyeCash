@@ -84,6 +84,13 @@ Le altre banche passano dal riconoscimento automatico delle colonne. Se un forma
 
 Tutti i dettagli sono in [IMPORT.md](IMPORT.md) (in inglese).
 
+## 5a. Fondo pensione
+In *Patrimonio → + Fondo pensione* inserisci il tuo fondo: le **quote possedute** e il **valore della quota**, che trovi nell'area riservata del fondo (il valore quota di solito è pubblicato ogni mese). In alternativa puoi mettere il valore totale dell'estratto conto. Per aggiornarlo tocca il fondo e cambia il valore quota: l'app tiene lo storico.
+
+Se aggiungi quanto hai **versato finora**, vedi il guadagno. Con i **contributi all'anno** (i tuoi, quelli del datore e il TFR), l'anno di iscrizione e l'età in cui pensi di usarlo, l'app stima quanto varrà in euro di oggi, al netto della tassa sul capitale: 15%, che scende di 0,3 punti per ogni anno di iscrizione oltre il 15°, fino al 9%.
+
+Il fondo conta nel patrimonio netto, ma come vincolato. Nel piano FIRE entra come capitale all'età in cui potrai usarlo; se preferisci, lo puoi escludere. È una stima per pianificare, non la proiezione ufficiale del fondo: di solito almeno metà del capitale diventa una rendita.
+
 ## 5b. Report per te o per il consulente
 *Menu → Report* (su iPhone in *Altro*). Scegli **mese**, **anno** o **ultimi 12 mesi**, poi *Stampa / Salva PDF*. Il report contiene:
 - entrate, uscite, risparmio e patrimonio netto;

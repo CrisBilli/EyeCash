@@ -26,7 +26,7 @@ function vHome() {
     pr = monthTot(prev);
   const iv = invVal(),
     ic = invCost(),
-    net = cash() + iv + assetsVal() - debtsVal() - cardDebt();
+    net = cash() + iv + assetsVal() + pensionsVal() - debtsVal() - cardDebt();
   const incD = pr.inc ? (cur.inc - pr.inc) / pr.inc : 0;
   const spentPct = cur.inc ? cur.out / cur.inc : pr.out ? cur.out / pr.out : 0;
   const cs = catSpend(k);

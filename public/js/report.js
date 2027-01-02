@@ -175,7 +175,7 @@ function repSummary(D) {
     ${kpi('Tasso di risparmio', D.inc ? Math.round((sv / D.inc) * 100) + '%' : '—')}
   </div>
   <div class="grid g4 rep-kpi" style="margin-top:10px">
-    ${kpi('Patrimonio netto', eur0(cash() + D.investments + assetsVal() - debtsVal() - cardDebt()))}
+    ${kpi('Patrimonio netto', eur0(cash() + D.investments + assetsVal() + pensionsVal() - debtsVal() - cardDebt()))}
     ${kpi('Variazione nel periodo', net ? healthValue(net) : '—', net && net.value < 0 ? 'down' : 'up')}
     ${kpi('Liquidità', eur0(cash()))}
     ${kpi('Investimenti', eur0(D.investments))}
@@ -200,6 +200,7 @@ function repWealth(D) {
   const parts = [
     ['Liquidità', cash(), 'var(--s-blue)'],
     ['Investimenti', D.investments, 'var(--s-aqua)'],
+    ...(pensionsVal() ? [['Fondo pensione', pensionsVal(), 'var(--s-yellow, #F59E0B)']] : []),
     ['Beni (casa, auto…)', assetsVal(), 'var(--s-orange)']
   ];
   const debts = debtsVal() + cardDebt();

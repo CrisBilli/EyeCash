@@ -1,5 +1,10 @@
 # EyeCash · Novità
 
+## 1.6.0
+- **Fondo pensione:** in *Patrimonio* c'è una nuova sezione. Inserisci quote e valore quota, oppure il valore dell'estratto conto. Per aggiornarlo basta cambiare il valore quota, e l'app tiene lo storico. Con il versato vedi il guadagno; con i contributi annui, l'anno di iscrizione e l'età in cui lo userai, vedi una stima in euro di oggi, al netto della tassa sul capitale (dal 15% fino al 9%).
+- Il fondo conta nel patrimonio netto (segnato come vincolato), nel report e nei dati che l'Occhio può leggere.
+- Nel **FIRE** entra come capitale all'età in cui potrai usarlo. Si può escludere.
+
 ## 1.5.9
 - **Rimborsi:** nel movimento c'è una nuova scelta, *Rimborso*, accanto a Uscita, Entrata e Trasferimento. È per i soldi che ti tornano per una spesa: la parte degli amici di una cena pagata da te, un reso, uno sconto sul canone. Scegli la categoria della spesa: il rimborso la riduce e non conta più come entrata. Prima spese ed entrate risultavano entrambe gonfiate. I rimborsi valgono ovunque: statistiche, budget, report, FIRE, domande all'Occhio. Nella lista sono segnati come "rimborso" e il report mostra il totale ricevuto.
 - **Regole:** quando segni come rimborso il bonifico di un amico, l'app lo ricorda. I bonifici successivi dello stesso amico, anche importati, diventano rimborsi della stessa categoria. Le regole automatiche dell'app invece non creano mai rimborsi da sole.

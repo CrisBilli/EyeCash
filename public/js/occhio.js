@@ -189,6 +189,14 @@ const OCC_RUN = {
   assets_and_debts() {
     return {
       assets: (S.assets || []).map(a => ({ name: a.name, kind: a.kind, value: r2(assetValue(a)) })),
+      pension_funds: (S.pensions || []).map(f => ({
+        name: f.name,
+        line: f.line || '',
+        value: r2(pensionValue(f)),
+        paid_in: f.paid ? r2(+f.paid) : null,
+        yearly_contributions: f.yearly ? r2(+f.yearly) : null,
+        access_age: +f.age || 67
+      })),
       debts: (S.debts || []).map(d => ({
         name: d.name,
         kind: d.kind,

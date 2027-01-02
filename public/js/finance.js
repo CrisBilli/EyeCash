@@ -75,6 +75,34 @@ function assetValue(a) {
   return Math.round(v);
 }
 const assetsVal = () => (S.assets || []).reduce((s, a) => s + assetValue(a), 0);
+
+/* ---------- Pension funds (fondo pensione) ---------- */
+/** Value of a pension fund: units × unit price when both are known, otherwise the value written down. */
+function pensionValue(f) {
+  if (!f) return 0;
+  const q = +f.quote || 0,
+    n = +f.nav || 0;
+  return Math.round((q && n ? q * n : +f.value || 0) * 100) / 100;
+}
+const pensionsVal = () => (S.pensions || []).reduce((s, f) => s + pensionValue(f), 0);
+/** Italian tax on the capital at retirement: 15%, 0.3 points less for each year of membership after
+ *  the 15th, down to 9%. */
+const pensionTaxRate = years => Math.max(9, 15 - Math.max(0, years - 15) * 0.3);
+/**
+ * Rough projection at the access age, in today's euros: today's value plus the yearly contributions
+ * while you work, growing at the fund's expected return net of inflation, minus the tax on the capital.
+ * A guide for the plan, not the fund's official projection.
+ */
+function pensionProjection(f, { age, stopAge, infl = 2 }) {
+  const at = +f.age || 67;
+  if (!(age > 0) || at <= age) return null;
+  const r = (1 + (f.ret == null || f.ret === '' ? 3 : +f.ret) / 100) / (1 + infl / 100) - 1;
+  let v = pensionValue(f);
+  for (let y = 0; y < at - age; y++) v = v * (1 + r) + (age + y < stopAge ? +f.yearly || 0 : 0);
+  const member = f.since ? +today().slice(0, 4) - +f.since + (at - age) : at - age;
+  const rate = pensionTaxRate(member);
+  return { age: at, gross: Math.round(v), rate, net: Math.round(v * (1 - rate / 100)) };
+}
 /* French amortisation: constant payment */
 /** Monthly payment of a fixed-rate loan (French amortisation). */
 function loanPayment(L, ratePct, n) {
@@ -241,15 +269,18 @@ function vPat() {
   const liq = cash(),
     inv = invVal(),
     ben = assetsVal(),
+    pen = pensionsVal(),
     cd = cardDebt(),
     deb = debtsVal() + cd,
-    net = liq + inv + ben - deb,
-    att = liq + inv + ben;
+    net = liq + inv + ben + pen - deb,
+    att = liq + inv + ben + pen;
   const parts = [
     ['Liquidità', liq, '#60A5FA'],
     ['Investimenti', inv, '#34D399'],
+    ['Fondo pensione', pen, '#F59E0B'],
     ['Beni', ben, '#A78BFA']
   ].filter(p => p[1] > 0);
+  const PF = S.pensions || [];
   const A = S.assets || [],
     D = S.debts || [];
   const h12 = lastMonths(12),
@@ -275,6 +306,7 @@ function vPat() {
         ${srow('bank', '#60A5FA', 'Conti', accs.length === 1 ? '1 conto' : accs.length + ' conti', liq)}
         ${cd ? srow('card', '#818CF8', 'Carta di credito', 'Da addebitare', -cd) : ''}
         ${srow('trend', '#34D399', 'Investimenti', pos === 1 ? '1 posizione' : pos + ' posizioni', inv, 'investimenti')}
+        ${PF.length ? srow('piggy', '#F59E0B', 'Fondo pensione', 'Vincolato fino alla pensione', pen) : ''}
         ${srow('house', '#A78BFA', 'Beni', A.length === 1 ? '1 bene' : A.length + ' beni', ben)}
         ${D.length ? srow('doc', '#F472B6', 'Debiti residui', D.length === 1 ? '1 finanziamento' : D.length + ' finanziamenti', -debtsVal()) : ''}
       </div>
@@ -308,7 +340,140 @@ function vPat() {
             }).join('')
           : '<div class="empty">Nessun debito</div>'
       }</div></div>
-  </div>`;
+  </div>
+  ${pensionCard(PF)}`;
+}
+function pensionCard(PF) {
+  const Fi = { ...fireDefaults(), ...(S.fire || {}) };
+  const stop = Math.min(+Fi.retireAge || 67, +Fi.maxWorkAge || 67);
+  const rows = PF.map(f => {
+    const v = pensionValue(f),
+      paid = +f.paid || 0,
+      g = paid ? v - paid : null;
+    const pr = pensionProjection(f, { age: +Fi.age, stopAge: stop, infl: (Fi.infl && +Fi.infl.mu) || 2 });
+    const when = f.quote && f.nav ? f.navAt : f.valueAt ? ds(new Date(f.valueAt)) : '';
+    return `<div class="row" data-act="pension-edit" data-id="${f.id}">${tile('piggy', '#F59E0B')}<div class="main"><div class="t1">${esc(f.name)}${f.line ? ` <span class="chip c-mut">${esc(f.line)}</span>` : ''}</div>
+      <div class="t2">${f.quote && f.nav ? t('{0} quote × {1}', [String(+f.quote).replace('.', DEC), eur(+f.nav)]) : 'valore inserito a mano'}${when ? ' · ' + t('aggiornato {0}', [dLabel(when)]) : ''}</div>
+      ${
+        paid
+          ? `<div class="t2">${t('Versato {0}', [eur0(paid)])} · <span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '+' : '−'}${eur0(Math.abs(g))} (${g >= 0 ? '+' : '−'}${Math.abs(
+              Math.round((g / paid) * 1000) / 10
+            )
+              .toString()
+              .replace('.', DEC)}%)</span></div>`
+          : ''
+      }
+      ${pr ? `<div class="t2">${t('A {0} anni circa {1} netti, in euro di oggi', [pr.age, eur0(pr.net)])}</div>` : ''}</div><div class="amt num">${eur0(v)}</div></div>`;
+  }).join('');
+  return `<div class="card" style="margin-top:14px"><div class="card-h"><div><h3>Fondo pensione</h3><div class="hint">Previdenza complementare: conta nel patrimonio, ma è vincolata fino alla pensione</div></div><button class="btn sm pri" data-act="pension-new">+ Fondo pensione</button></div>
+    <div class="list">${rows || '<div class="empty">Aggiungi il tuo fondo pensione: quote e valore quota li trovi nell\u2019area riservata del fondo o nell\u2019estratto conto annuale</div>'}</div></div>`;
+}
+/** Add or update a pension fund: units × unit price from the fund's site, or the total from the statement. */
+function pensionForm(f) {
+  const isNew = !f;
+  f = f || {
+    name: '',
+    line: '',
+    quote: '',
+    nav: '',
+    navAt: today(),
+    value: '',
+    paid: '',
+    yearly: '',
+    since: '',
+    age: 67,
+    ret: 3
+  };
+  const v = x => (x === '' || x == null ? '' : String(x).replace('.', DEC));
+  openForm(
+    isNew ? 'Nuovo fondo pensione' : esc(f.name),
+    [
+      { k: 'name', label: 'Nome del fondo', v: f.name, ph: 'es. Fon.Te, Cometa, un PIP' },
+      { k: 'line', label: 'Comparto (facoltativo)', v: f.line, ph: 'es. Bilanciato, Crescita' },
+      {
+        k: 'quote',
+        label: 'Quote possedute',
+        type: 'number',
+        v: v(f.quote),
+        ph: 'dall’area riservata del fondo'
+      },
+      {
+        k: 'nav',
+        label: 'Valore della quota (€)',
+        type: 'number',
+        v: v(f.nav),
+        ph: 'pubblicato dal fondo ogni mese'
+      },
+      { k: 'navAt', label: 'Data del valore', type: 'date', v: f.navAt || today() },
+      {
+        k: 'value',
+        label: 'Oppure: valore totale (€)',
+        type: 'number',
+        v: v(f.quote && f.nav ? '' : f.value),
+        ph: "se non hai le quote: dall'estratto conto"
+      },
+      {
+        k: 'paid',
+        label: 'Versato finora (€, facoltativo)',
+        type: 'number',
+        v: v(f.paid),
+        ph: 'per vedere il guadagno'
+      },
+      {
+        k: 'yearly',
+        label: 'Contributi all’anno (€): tuoi + datore + TFR',
+        type: 'number',
+        v: v(f.yearly),
+        ph: 'per la stima alla pensione'
+      },
+      { k: 'since', label: 'Anno di iscrizione', type: 'number', v: v(f.since), ph: 'es. 2015' },
+      { k: 'age', label: 'Età in cui pensi di usarlo', type: 'number', v: v(f.age), ph: '67' },
+      { k: 'ret', label: 'Rendimento atteso netto (%/anno)', type: 'number', v: v(f.ret), ph: '3' }
+    ],
+    d => {
+      if (!d.name.trim()) return toast('Inserisci il nome del fondo');
+      const quote = num(d.quote),
+        nav = num(d.nav),
+        value = num(d.value);
+      if (!(quote > 0 && nav > 0) && !(value > 0))
+        return toast('Inserisci quote e valore quota, oppure il valore totale');
+      const x = isNew ? { id: uid(), hist: [] } : S.pensions.find(z => z.id === f.id);
+      const before = isNew ? null : pensionValue(x);
+      Object.assign(x, {
+        name: d.name.trim(),
+        line: d.line.trim(),
+        quote: quote > 0 && nav > 0 ? quote : null,
+        nav: quote > 0 && nav > 0 ? nav : null,
+        navAt: d.navAt || today(),
+        value: quote > 0 && nav > 0 ? null : value,
+        paid: num(d.paid) || null,
+        yearly: num(d.yearly) || null,
+        since: Math.round(num(d.since)) || null,
+        age: Math.round(num(d.age)) || 67,
+        ret: d.ret === '' ? 3 : num(d.ret)
+      });
+      const now = pensionValue(x);
+      if (now !== before) {
+        x.valueAt = Date.now();
+        const day = x.quote ? x.navAt : today();
+        x.hist = (x.hist || []).filter(h => h.d !== day);
+        x.hist.push({ d: day, v: now });
+        x.hist.sort((a, b) => (a.d < b.d ? -1 : 1));
+      }
+      if (isNew) S.pensions.push(x);
+      save();
+      render();
+      toast(isNew ? 'Fondo pensione aggiunto' : 'Fondo pensione aggiornato');
+    },
+    isNew
+      ? null
+      : () => {
+          S.pensions = S.pensions.filter(z => z.id !== f.id);
+          save();
+          render();
+          toast('Fondo pensione eliminato');
+        }
+  );
 }
 /* ---- asset form ---- */
 const AFIELDS = {

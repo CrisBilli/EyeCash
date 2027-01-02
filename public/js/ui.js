@@ -557,7 +557,8 @@ function netAt(k) {
     S.accounts.reduce((s, a) => s + a.balance0, 0) +
     S.tx.reduce((s, t) => (t.date <= end ? s + t.amount : s), 0) +
     invVal() +
-    assetsVal() -
+    assetsVal() +
+    pensionsVal() -
     debtsVal(end)
   );
 }

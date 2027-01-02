@@ -47,6 +47,7 @@ function fireDefaults() {
     savingGrowth: 0,
     swr: 3.5,
     inclCash: true,
+    inclPension: true,
     emergencyMonths: 6,
     extraStart: 0,
     pension: { amount: 0, fromAge: 67 },
@@ -83,6 +84,13 @@ function fireInputs() {
     ter = iv ? terW / iv : 0.2;
   const taxW = S.holdings.reduce((s, h) => s + h.qty * h.price * EN.TAX[hTax(h)].rate, 0),
     taxRate = iv ? taxW / iv : 26;
+  // pension funds: locked until the access age, then capital in the plan (net of their tax, today's euros)
+  const stop = Math.min(+F.retireAge || 67, +F.maxWorkAge || 67);
+  const pensionAt = F.inclPension
+    ? (S.pensions || [])
+        .map(f => pensionProjection(f, { age: +F.age, stopAge: stop, infl: (F.infl && +F.infl.mu) || 2 }))
+        .filter(Boolean)
+    : [];
   return {
     F,
     p: {
@@ -104,6 +112,7 @@ function fireInputs() {
       ter,
       bollo: F.bollo,
       pension: F.pension,
+      events: pensionAt.map(x => ({ age: x.age, amount: x.net })),
       sideIncome: F.side,
       flex: F.flex,
       seed: 4242
@@ -111,7 +120,8 @@ function fireInputs() {
     iv,
     cashIn,
     ter,
-    taxRate
+    taxRate,
+    pensionAt
   };
 }
 
@@ -215,7 +225,7 @@ function fld(label, name, val, opt = {}) {
 }
 
 function vFire() {
-  const { F, p, iv, cashIn, ter, taxRate } = fireInputs();
+  const { F, p, iv, cashIn, ter, taxRate, pensionAt } = fireInputs();
   const r = fireRes && fireRes.main;
   const ret = { ...Object.fromEntries(EN.CLASSES.map(c => [c.k, { mu: c.mu, sd: c.sd }])), ...(F.ret || {}) };
   const ws = Object.entries(p.weights).filter(([, v]) => v > 0);
@@ -239,7 +249,26 @@ function vFire() {
         ['0', 'No']
       ]
     })}${fld('Fondo emergenza (mesi di spesa)', 'emergencyMonths', F.emergencyMonths)}
-    ${fld('Altro capitale da aggiungere (€)', 'extraStart', F.extraStart)}${fld(
+    ${
+      (S.pensions || []).length
+        ? fld(
+            pensionAt.length
+              ? t('Conta il fondo pensione ({0} a {1} anni, netti)', [
+                  eur0(pensionAt.reduce((s, x) => s + x.net, 0)),
+                  pensionAt[0].age
+                ])
+              : 'Conta il fondo pensione',
+            'inclPension',
+            F.inclPension ? '1' : '0',
+            {
+              select: [
+                ['1', 'Sì, quando potrò usarlo'],
+                ['0', 'No']
+              ]
+            }
+          )
+        : ''
+    }${fld('Altro capitale da aggiungere (€)', 'extraStart', F.extraStart)}${fld(
       'Spesa flessibile nei mercati negativi',
       'flex_on',
       F.flex.on ? '1' : '0',
