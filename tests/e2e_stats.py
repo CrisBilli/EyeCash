@@ -156,6 +156,13 @@ with sync_playwright() as p:
     m.click('[data-act=close]'); m.wait_for_timeout(200)
     m.evaluate("go('obiettivi')"); m.wait_for_timeout(300)
     check('Saldi nascosti: obiettivi oscurati', m.evaluate("document.getElementById('view').classList.contains('sensview')"))
+    # no amount or percentage left readable anywhere in these views, not even inside a hint or a chip
+    leaks = m.evaluate("""(async()=>{const out={};for(const v of ['statistiche','report','obiettivi','patrimonio','investimenti']){go(v);await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,50)));
+      const w=document.createTreeWalker(document.getElementById('view'),NodeFilter.SHOW_TEXT);const l=[];
+      for(let n=w.nextNode();n;n=w.nextNode()){const t=n.nodeValue.trim();if(!/\\d/.test(t)||!/[€%]/.test(t))continue;let x=n.parentElement;if(!x.offsetParent&&!x.closest('svg')||x.closest('label,button'))continue;let bl=false;
+        while(x&&x!==document.body){if(getComputedStyle(x).filter!=='none'){bl=true;break}x=x.parentElement}if(!bl)l.push(t.slice(0,40))}
+      out[v]=l}return out})()""")
+    check('Saldi nascosti: nessuna cifra leggibile in statistiche, report, obiettivi, patrimonio, investimenti', all(not v for v in leaks.values()), {k: v[:3] for k, v in leaks.items() if v})
     m.wait_for_selector('#sheet.hidden', state='attached'); m.evaluate("go('home')"); m.wait_for_timeout(400)
     m.click('#balbtn'); m.wait_for_selector('#frm input[name=pw]', state='visible'); m.wait_for_timeout(300)
     m.fill('#frm input[name=pw]', PW); m.click('#frm button[type=submit]'); m.wait_for_timeout(2500)
