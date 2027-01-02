@@ -688,7 +688,7 @@ function renderView() {
   } else V.classList.remove('vin');
   $('#view').classList.toggle(
     'sensview',
-    ['patrimonio', 'investimenti', 'fire', 'permettermelo'].includes(view)
+    ['patrimonio', 'investimenti', 'fire', 'permettermelo', 'report', 'obiettivi'].includes(view)
   );
   applyBalMask();
 }

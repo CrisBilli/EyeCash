@@ -1,5 +1,8 @@
 # EyeCash · Novità
 
+## 1.6.2
+- **Saldi nascosti anche nel report e negli obiettivi:** con l'occhio sbarrato il report mostrava tutto, anche patrimonio, liquidità, saldi dei conti e investimenti. Ora cifre e grafici sono oscurati come in Patrimonio e Investimenti. Lo stesso vale per gli Obiettivi, dove si vede quanto hai messo da parte. Se premi *Stampa / Salva PDF* con i saldi nascosti, l'app ti chiede prima Face ID o password: altrimenti il PDF uscirebbe sfocato.
+
 ## 1.6.1
 - **Torta del portafoglio:** in *Investimenti* la torta ora mostra il peso di ogni titolo. Prima raggruppava per tipo di strumento, e con soli ETF veniva un unico colore. Con il selettore *Titoli · Classi · Tipo* cambi vista, e ogni posizione della lista prende il colore della sua fetta.
 - **Report:** la sezione Investimenti ha la torta con i pesi di ogni titolo e una tabella con valore, peso e, se l'hai impostato, l'obiettivo di allocazione. Esce anche nel PDF e nella versione *Solo sintesi*.

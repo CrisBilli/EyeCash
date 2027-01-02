@@ -1370,6 +1370,7 @@ I18N.en = {
   'Ritiro a {0} anni': 'Retire at {0}',
   Sab: 'Sat',
   Sabato: 'Saturday',
+  'Saldi nascosti: sbloccali per stampare': 'Balances hidden: unlock them to print',
   'Saldi oscurati': 'Masked balances',
   'Saldi sempre visibili': 'Balances always visible',
   'Saldi visibili': 'Balances visible',

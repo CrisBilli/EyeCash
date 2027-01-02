@@ -537,7 +537,14 @@ const ACTIONS = {
     txForm();
   },
   mic: () => startMic(),
-  print: () => window.print(),
+  print: () => {
+    // a report printed while balances are hidden would come out blurred: unlock them first
+    if (balHidden() && $('#view').classList.contains('sensview')) {
+      toast('Saldi nascosti: sbloccali per stampare');
+      return askBal();
+    }
+    window.print();
+  },
   priv: ({ el }) => {
     const k = el.dataset.k;
     S.privacy = { ...PRIV_DEF, ...(S.privacy || {}) };
