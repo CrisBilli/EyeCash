@@ -686,11 +686,52 @@ function renderView() {
     lastView = view;
     countUp(V.querySelector('[data-to]'));
   } else V.classList.remove('vin');
-  $('#view').classList.toggle(
-    'sensview',
-    ['patrimonio', 'investimenti', 'fire', 'permettermelo', 'report', 'obiettivi'].includes(view)
-  );
+  const sens = [
+    'patrimonio',
+    'investimenti',
+    'fire',
+    'permettermelo',
+    'report',
+    'obiettivi',
+    'statistiche'
+  ].includes(view);
+  $('#view').classList.toggle('sensview', sens);
+  // after the translation pass (a MutationObserver, so a microtask), so split text is already translated
+  if (sens) requestAnimationFrame(() => maskAmounts(V));
   applyBalMask();
+}
+/**
+ * In the views that hide balances, amounts and percentages written inside ordinary text (a hint, a chip,
+ * "Servono ~272 €/mese") get their own span, so the mask covers them too and not only the big numbers.
+ */
+const AMOUNT_RE = /€\s?[+−-]?\d[\d.,]*|[+−-]?\d[\d.,\u00a0\u202f]*\s?(?:€|%)/g;
+function maskAmounts(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n =>
+      /\d/.test(n.nodeValue) &&
+      /[€%]/.test(n.nodeValue) &&
+      !n.parentElement.closest('.num,.val,.sensn,svg,script,style,textarea,button,select,label,input')
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT
+  });
+  const nodes = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) nodes.push(n);
+  for (const t of nodes) {
+    const s = t.nodeValue,
+      frag = document.createDocumentFragment();
+    let last = 0;
+    for (const m of s.matchAll(AMOUNT_RE)) {
+      frag.append(s.slice(last, m.index));
+      const sp = document.createElement('span');
+      sp.className = 'sensn';
+      sp.textContent = m[0];
+      frag.append(sp);
+      last = m.index + m[0].length;
+    }
+    if (!last) continue;
+    frag.append(s.slice(last));
+    t.replaceWith(frag);
+  }
 }
 /** Re-renders navigation, sync status and the current view. */
 function render() {

@@ -1,5 +1,9 @@
 # EyeCash · Novità
 
+## 1.6.3
+- **Saldi nascosti anche in Statistiche**, oltre a report e obiettivi.
+- **Nessuna cifra scoperta:** nelle viste oscurate anche gli importi e le percentuali scritti dentro il testo ora sono sfocati, per esempio "Attività 354.383 € · debiti …", "+14.676 € in 12 mesi", il guadagno del portafoglio, "Servono ~272 €/mese". Prima restavano leggibili.
+
 ## 1.6.2
 - **Saldi nascosti anche nel report e negli obiettivi:** con l'occhio sbarrato il report mostrava tutto, anche patrimonio, liquidità, saldi dei conti e investimenti. Ora cifre e grafici sono oscurati come in Patrimonio e Investimenti. Lo stesso vale per gli Obiettivi, dove si vede quanto hai messo da parte. Se premi *Stampa / Salva PDF* con i saldi nascosti, l'app ti chiede prima Face ID o password: altrimenti il PDF uscirebbe sfocato.
 
