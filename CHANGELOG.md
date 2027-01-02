@@ -1,5 +1,9 @@
 # EyeCash · Novità
 
+## 1.6.4
+- **setup-ai.sh, la chiave non veniva salvata:** in un terminale vero lo script scriveva in `.env` l'altezza della finestra (per esempio `52`) al posto delle impostazioni dell'AI, perché usava una variabile di bash riservata (`LINES`). Per questo l'AI restava spenta anche con la chiave giusta. Adesso le impostazioni vengono salvate davvero, e lo script toglie da `.env` le righe lasciate dalle versioni precedenti.
+- **setup-ai.sh:** dopo aver scelto l'AI ricrea il container dell'app. Prima Docker lo lasciava acceso con le impostazioni vecchie e lo script diceva "The app does not report the AI as active" anche con la chiave giusta. Nella guida c'è anche il comando da usare quando si modifica `.env` a mano.
+
 ## 1.6.3
 - **Saldi nascosti anche in Statistiche**, oltre a report e obiettivi.
 - **Nessuna cifra scoperta:** nelle viste oscurate anche gli importi e le percentuali scritti dentro il testo ora sono sfocati, per esempio "Attività 354.383 € · debiti …", "+14.676 € in 12 mesi", il guadagno del portafoglio, "Servono ~272 €/mese". Prima restavano leggibili.
